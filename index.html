@@ -1,0 +1,2030 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SQL passo passo · Biblioteca</title>
+<style>
+/* ===== Token ===== */
+:root{
+  --bg:#FBFAF8; --surface:#FFFFFF; --ink:#2A2A2F; --ink-2:#55555E; --ink-3:#8A8A94;
+  --line:#E7E4EC; --line-2:#F0EEF4;
+  --accent:#6B5FA3; --accent-2:#8E82C4; --accent-soft:#F1EEF8; --accent-line:#D9D3EC;
+  --ok:#4F7A68; --ok-soft:#EAF3EE; --err:#A5524B; --err-soft:#F8ECEA;
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
+  --r-lg:16px; --r-md:10px; --r-sm:6px;
+  --side:288px; --panel:340px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.65 var(--sans);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+[hidden]{display:none!important}
+
+/* ===== Sidebar ===== */
+.sidebar{position:fixed;inset:0 auto 0 0;width:var(--side);background:var(--surface);border-right:1px solid var(--line);
+  display:flex;flex-direction:column;padding:28px 20px 20px;overflow-y:auto;z-index:30}
+.brand{display:flex;gap:12px;align-items:center;margin-bottom:26px}
+.brand-mark{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:var(--accent-soft);
+  color:var(--accent);font:600 13px var(--mono);border:1px solid var(--accent-line)}
+.brand-name{font:600 1.15rem/1.2 var(--serif)}
+.brand-sub{font-size:.8rem;color:var(--ink-3)}
+.progress-block{margin-bottom:22px}
+.progress-label{display:flex;justify-content:space-between;font-size:.8rem;color:var(--ink-2);margin-bottom:8px}
+.bar{height:6px;background:var(--line-2);border-radius:99px;overflow:hidden}
+.bar span{display:block;height:100%;width:0;background:var(--accent);border-radius:99px;transition:width .4s ease}
+
+.modules{flex:1}
+.mod{margin-bottom:6px}
+.mod-head{width:100%;display:flex;align-items:center;gap:10px;background:none;border:0;padding:9px 8px;border-radius:var(--r-md);
+  text-align:left;font-weight:600;font-size:.92rem;color:var(--ink)}
+.mod-head:hover{background:var(--line-2)}
+.mod-ring{flex:none;width:20px;height:20px;border-radius:50%;border:1.5px solid var(--accent-line);display:grid;place-items:center;
+  font:600 10px var(--sans);color:var(--accent)}
+.mod.done .mod-ring{background:var(--accent);border-color:var(--accent);color:#fff}
+.mod-title{flex:1;line-height:1.3}
+.mod .chev{transition:transform .2s;color:var(--ink-3)}
+.mod.open .chev{transform:rotate(180deg)}
+.lessons{display:none;margin:2px 0 8px 18px;padding-left:12px;border-left:1px solid var(--line)}
+.mod.open .lessons{display:block}
+.lesson-link{display:flex;align-items:center;gap:8px;width:100%;background:none;border:0;text-align:left;padding:6px 8px;border-radius:var(--r-sm);
+  font-size:.88rem;color:var(--ink-2);line-height:1.4}
+.lesson-link:hover{background:var(--line-2);color:var(--ink)}
+.lesson-link.active{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.lesson-link .tick{flex:none;width:14px;height:14px;border-radius:50%;border:1.5px solid var(--line);}
+.lesson-link.done .tick{background:var(--accent);border-color:var(--accent);
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 7.2l2.3 2.3 4.7-4.8'/%3E%3C/svg%3E")}
+
+.side-tools{border-top:1px solid var(--line);padding-top:14px;margin-top:10px;display:grid;gap:4px}
+.side-link{display:flex;justify-content:space-between;align-items:center;background:none;border:0;text-align:left;padding:9px 8px;border-radius:var(--r-md);font-weight:600;font-size:.92rem}
+.side-link:hover{background:var(--line-2)}
+.side-link.active{background:var(--accent-soft);color:var(--accent)}
+.side-link.subtle{font-weight:400;font-size:.8rem;color:var(--ink-3)}
+.pill{font:600 .72rem var(--sans);background:var(--accent-soft);color:var(--accent);border-radius:99px;padding:2px 8px}
+
+/* ===== Layout ===== */
+.shell{margin-left:var(--side);display:grid;grid-template-columns:minmax(0,1fr) var(--panel);gap:40px;
+  max-width:1280px;padding:56px 40px 80px}
+.main{min-width:0;outline:none}
+.lesson{max-width:720px}
+.panel{position:sticky;top:32px;align-self:start;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);overflow:hidden}
+
+/* ===== Mobile top bar ===== */
+.topbar{display:none}
+.scrim{position:fixed;inset:0;background:rgba(42,42,47,.35);z-index:25}
+
+/* ===== Typography ===== */
+.lesson h1{font:600 2.3rem/1.15 var(--serif);letter-spacing:-.01em;margin:0 0 14px}
+.lesson h2{font:600 1.45rem/1.25 var(--serif);margin:44px 0 12px}
+.lesson h3{font:600 1.02rem/1.3 var(--sans);margin:26px 0 8px}
+.lesson p{margin:0 0 14px}
+.lesson .lead{font-size:1.1rem;color:var(--ink-2);margin-bottom:26px}
+.lesson ul,.lesson ol{padding-left:1.25em;margin:0 0 16px}
+.lesson li{margin-bottom:6px}
+.lesson code,.k{font:.88em var(--mono);background:var(--accent-soft);color:var(--accent);padding:1px 6px;border-radius:5px}
+.crumb{font-size:.85rem;color:var(--ink-3);margin-bottom:10px}
+.tag{display:inline-block;font:600 .72rem var(--sans);padding:2px 9px;border-radius:99px;border:1px solid var(--accent-line);color:var(--accent);background:var(--accent-soft);margin-right:6px}
+
+/* ===== Code ===== */
+pre.code{margin:14px 0 18px;padding:16px 18px;background:#F7F5FB;border:1px solid var(--accent-line);border-radius:var(--r-md);
+  font:.9rem/1.7 var(--mono);overflow-x:auto;white-space:pre;tab-size:2}
+.kw{color:var(--accent);font-weight:600}
+.fn{color:#4A6C86}
+.str{color:var(--ok)}
+.num{color:#9A6B3E}
+.cm{color:var(--ink-3);font-style:italic}
+
+/* ===== Cards e callout ===== */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:20px 22px;margin:18px 0}
+.card > :last-child{margin-bottom:0}
+.callout{border-radius:var(--r-md);padding:14px 16px;margin:18px 0;border:1px solid var(--line);background:var(--surface);font-size:.95rem}
+.callout > :last-child{margin-bottom:0}
+.callout strong:first-child{display:block;margin-bottom:2px}
+.callout.why{background:var(--accent-soft);border-color:var(--accent-line)}
+.callout.mistake{background:var(--err-soft);border-color:#EACFCB}
+.callout.tip{background:var(--ok-soft);border-color:#CFE3D8}
+.keyword-list{display:grid;gap:8px;margin:12px 0 18px;padding:0;list-style:none}
+.keyword-list li{display:grid;grid-template-columns:minmax(115px,auto) 1fr;gap:14px;padding:10px 14px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--surface);margin:0;font-size:.95rem}
+.keyword-list li > :first-child{font:600 .85rem var(--mono);color:var(--accent)}
+
+/* ===== Tabelle dati ===== */
+.tbl-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r-md);background:var(--surface);margin:12px 0 18px}
+table.result{border-collapse:collapse;width:100%;font-size:.88rem}
+table.result th{background:var(--line-2);text-align:left;font:600 .8rem var(--sans);color:var(--ink-2);padding:8px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+table.result td{padding:8px 12px;border-bottom:1px solid var(--line-2);white-space:nowrap}
+table.result tr:last-child td{border-bottom:0}
+table.result td.null{color:var(--ink-3);font-style:italic}
+.meta{font-size:.8rem;color:var(--ink-3);padding:6px 2px}
+
+/* ===== Visualizzazioni ===== */
+table.result tr.in td{background:var(--accent-soft);transition:background .3s,opacity .3s}
+table.result tr.out td{opacity:.35;text-decoration:line-through;text-decoration-color:var(--ink-3)}
+table.result tr.added td{background:var(--ok-soft)}
+table.result tr.changed td.chg{background:#FFF6DF;font-weight:600}
+table.result tr.removed td{background:var(--err-soft);text-decoration:line-through}
+.viz-row{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:center}
+.viz-arrow{color:var(--accent);font-size:1.3rem}
+.viz-cap{font-size:.82rem;color:var(--ink-2);margin-bottom:4px;font-weight:600}
+
+/* ===== Schema ER ===== */
+.er-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin:16px 0}
+.er-box{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md);overflow:hidden}
+.er-head{background:var(--accent-soft);color:var(--accent);font:600 .9rem var(--mono);padding:8px 12px;border-bottom:1px solid var(--accent-line)}
+.er-col{display:flex;justify-content:space-between;padding:5px 12px;font-size:.83rem;border-bottom:1px solid var(--line-2);font-family:var(--mono)}
+.er-col:last-child{border-bottom:0}
+.badge-pk{background:var(--accent);color:#fff;font-size:.68rem;padding:1px 5px;border-radius:4px}
+.badge-fk{background:#4A6C86;color:#fff;font-size:.68rem;padding:1px 5px;border-radius:4px}
+
+/* ===== Editor interattivo ===== */
+.try{border:1px solid var(--line);border-radius:var(--r-lg);background:var(--surface);padding:14px;margin:18px 0}
+.try-label{font-size:.84rem;color:var(--ink-2);margin-bottom:8px}
+.sql-input{width:100%;font:.9rem/1.6 var(--mono);color:var(--ink);background:#F7F5FB;border:1px solid var(--accent-line);border-radius:var(--r-md);
+  padding:12px 14px;resize:vertical;min-height:84px}
+.sql-input:focus{outline:2px solid var(--accent);outline-offset:1px}
+.try-actions,.panel-actions{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center}
+.try-out{margin-top:12px}
+.msg{font-size:.88rem;border-radius:var(--r-md);padding:10px 12px}
+.msg.err{background:var(--err-soft);color:var(--err)}
+.msg.ok{background:var(--ok-soft);color:var(--ok)}
+.msg.info{background:var(--accent-soft);color:var(--accent)}
+
+/* ===== Esercizi e quiz ===== */
+.quiz{border:1px solid var(--line);border-radius:var(--r-lg);background:var(--surface);padding:20px 22px;margin:20px 0}
+.quiz-q{font-weight:600;margin:0 0 12px}
+.quiz-level{font-size:.78rem;color:var(--ink-3);margin-bottom:6px;text-transform:uppercase;letter-spacing:.04em}
+.opts{display:grid;gap:8px}
+.opt{display:block;width:100%;text-align:left;background:var(--bg);border:1px solid var(--line);border-radius:var(--r-md);padding:10px 14px;transition:border-color .15s,background .15s}
+.opt:hover:not(:disabled){border-color:var(--accent-2)}
+.opt.right{background:var(--ok-soft);border-color:#BBD7C8}
+.opt.wrong{background:var(--err-soft);border-color:#E3BFBA}
+.blank{display:inline-block;min-width:90px;font:inherit;font-family:var(--mono);font-size:.9rem;border:0;border-bottom:2px solid var(--accent-2);background:var(--accent-soft);color:var(--ink);padding:0 6px;border-radius:4px 4px 0 0}
+.feedback{margin-top:12px}
+.hints{margin-top:10px;display:grid;gap:8px}
+.hint{font-size:.9rem;background:var(--accent-soft);border:1px solid var(--accent-line);border-radius:var(--r-md);padding:9px 13px}
+
+/* ===== Esercitazione finale ===== */
+.ex-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:8px;margin:16px 0 24px}
+.ex-dot{aspect-ratio:1;border-radius:var(--r-md);border:1px solid var(--line);background:var(--surface);font-weight:600;font-size:.9rem}
+.ex-dot:hover{border-color:var(--accent-2)}
+.ex-dot.solved{background:var(--accent);border-color:var(--accent);color:#fff}
+.ex-dot.current{outline:2px solid var(--accent);outline-offset:2px}
+.checklist{list-style:none;padding:0;display:grid;gap:8px;margin:14px 0}
+.checklist li{display:flex;gap:10px;align-items:baseline;margin:0;padding:8px 12px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md);font-size:.92rem}
+.checklist input{accent-color:var(--accent);transform:scale(1.1)}
+
+/* ===== Bottoni ===== */
+.btn{background:var(--accent);color:#fff;border:1px solid var(--accent);border-radius:var(--r-md);padding:9px 18px;font-weight:600;font-size:.92rem;transition:background .15s,border-color .15s}
+.btn:hover:not(:disabled){background:#5C5195;border-color:#5C5195}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn-ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+.btn-ghost:hover:not(:disabled){background:var(--line-2);border-color:var(--line)}
+.btn-soft{background:var(--accent-soft);color:var(--accent);border-color:var(--accent-line)}
+.btn-soft:hover:not(:disabled){background:#E8E3F4;border-color:var(--accent-line)}
+.btn-soft.is-done{background:var(--ok-soft);color:var(--ok);border-color:#BBD7C8}
+.btn-sm{padding:6px 12px;font-size:.84rem}
+.icon-btn{background:none;border:0;padding:8px;border-radius:var(--r-md);display:grid;place-items:center}
+.icon-btn:hover{background:var(--line-2)}
+
+.pager{display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap;max-width:720px;margin-top:48px;padding-top:24px;border-top:1px solid var(--line)}
+
+/* ===== Pannello pratica ===== */
+.panel-head{width:100%;display:flex;justify-content:space-between;align-items:center;background:none;border:0;padding:14px 18px;font:600 .95rem var(--serif)}
+.panel-head .chev{transition:transform .2s}
+.panel-head[aria-expanded="false"] .chev{transform:rotate(-90deg)}
+.panel-body{padding:0 18px 18px}
+.panel-head[aria-expanded="false"] + .panel-body{display:none}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.chip{font:.78rem var(--mono);background:var(--line-2);border:1px solid var(--line);border-radius:99px;padding:3px 10px;color:var(--ink-2);cursor:pointer}
+.chip:hover{border-color:var(--accent-2);color:var(--accent)}
+.panel-out{margin-top:12px;max-height:300px;overflow:auto}
+
+/* ===== Responsive ===== */
+@media (max-width:1180px){
+  .shell{grid-template-columns:minmax(0,1fr);gap:28px}
+  .panel{position:static;max-width:720px}
+}
+@media (max-width:900px){
+  .topbar{display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:20;background:rgba(251,250,248,.94);
+    backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:8px 12px}
+  .topbar-title{font:600 1.05rem var(--serif);flex:1}
+  .topbar-pct{font:600 .8rem var(--sans);color:var(--accent);background:var(--accent-soft);border-radius:99px;padding:2px 10px}
+  .sidebar{transform:translateX(-100%);transition:transform .25s ease;box-shadow:none;width:min(320px,86vw)}
+  .sidebar.open{transform:none;box-shadow:0 10px 40px rgba(42,42,47,.18)}
+  .shell{margin-left:0;padding:28px 18px 64px}
+  .lesson h1{font-size:1.9rem}
+  .viz-row{grid-template-columns:1fr}
+  .viz-arrow{transform:rotate(90deg);justify-self:center}
+  .pager .btn{flex:1 1 100%}
+  .keyword-list li{grid-template-columns:1fr;gap:2px}
+}
+@media (prefers-reduced-motion:reduce){
+  *{transition:none!important;scroll-behavior:auto!important}
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <button id="menuBtn" class="icon-btn" aria-label="Apri il menu" aria-expanded="false" aria-controls="sidebar">
+    <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3 6h14M3 10h14M3 14h14"/></svg>
+  </button>
+  <span class="topbar-title">SQL passo passo</span>
+  <span id="topPercent" class="topbar-pct">0%</span>
+</header>
+
+<div id="scrim" class="scrim" hidden></div>
+
+<aside id="sidebar" class="sidebar" aria-label="Indice del corso">
+  <div class="brand">
+    <span class="brand-mark" aria-hidden="true">SQL</span>
+    <div>
+      <div class="brand-name">SQL passo passo</div>
+      <div class="brand-sub">con il database biblioteca</div>
+    </div>
+  </div>
+
+  <div class="progress-block">
+    <div class="progress-label"><span>I tuoi progressi</span><span id="progressText">0 / 0 lezioni</span></div>
+    <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressBar"><span id="progressFill"></span></div>
+    <div class="meta" id="quizScore"></div>
+  </div>
+
+  <nav id="modules" class="modules" aria-label="Moduli"></nav>
+
+  <div class="side-tools">
+    <button class="side-link" data-view="playground">Playground SQL</button>
+    <button class="side-link" data-view="final">Esercitazione finale <span id="finalCount" class="pill">0/21</span></button>
+    <button class="side-link subtle" id="resetBtn">Azzera i progressi</button>
+  </div>
+</aside>
+
+<div class="shell">
+  <main id="main" class="main" tabindex="-1">
+    <article id="lesson" class="lesson"></article>
+
+    <nav class="pager" aria-label="Navigazione tra le lezioni">
+      <button id="prevBtn" class="btn btn-ghost">Lezione precedente</button>
+      <button id="doneBtn" class="btn btn-soft">Segna come completata</button>
+      <button id="nextBtn" class="btn">Lezione successiva</button>
+    </nav>
+  </main>
+
+  <aside id="panel" class="panel" aria-label="Pratica rapida">
+    <button id="panelToggle" class="panel-head" aria-expanded="true" aria-controls="panelBody">
+      <span>Prova subito una query</span>
+      <svg class="chev" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 6l4 4 4-4"/></svg>
+    </button>
+    <div id="panelBody" class="panel-body">
+      <div class="chips" id="panelTables"></div>
+      <label class="sr-only" for="panelSql">Scrivi una query SELECT</label>
+      <textarea id="panelSql" class="sql-input" rows="4" spellcheck="false" autocomplete="off">SELECT titolo, autore
+FROM libri
+LIMIT 5;</textarea>
+      <div class="panel-actions">
+        <button id="panelRun" class="btn btn-sm run">Esegui</button>
+        <button id="panelOpen" class="btn btn-ghost btn-sm">Apri il playground</button>
+      </div>
+      <div id="panelOut" class="panel-out" aria-live="polite"></div>
+    </div>
+  </aside>
+</div>
+
+<script>
+"use strict";
+
+/* ============================================================================
+   1. MOTORE SQL IN-BROWSER (DQL + DDL + DML) E DATI DI ESEMPIO
+============================================================================ */
+const SEED={
+  libri:{
+    cols:["id_libro","titolo","autore","genere","anno_pubblicazione","pagine","copie"],
+    meta:{id_libro:{pk:true,ai:true,type:"int"},titolo:{nn:true,type:"varchar(100)"},autore:{nn:true,type:"varchar(100)"},genere:{type:"varchar(50)"},anno_pubblicazione:{type:"int"},pagine:{type:"int"},copie:{def:1,type:"int"}},
+    rows:[
+      [1,"Il barone rampante","Italo Calvino","Narrativa",1957,280,3],
+      [2,"Il cavaliere inesistente","Italo Calvino","Narrativa",1959,150,2],
+      [3,"Le città invisibili","Italo Calvino","Narrativa",1972,165,2],
+      [4,"Dune","Frank Herbert","Fantascienza",1965,612,2],
+      [5,"Neuromante","William Gibson","Fantascienza",1984,271,1],
+      [6,"Io, robot","Isaac Asimov","Fantascienza",1950,253,3],
+      [7,"Fondazione","Isaac Asimov","Fantascienza",1951,255,2],
+      [8,"Il problema dei tre corpi","Liu Cixin","Fantascienza",2008,400,2],
+      [9,"Lo Hobbit","J.R.R. Tolkien","Fantasy",1937,310,3],
+      [10,"Il Signore degli Anelli","J.R.R. Tolkien","Fantasy",1954,1178,2],
+      [11,"Il nome del vento","Patrick Rothfuss","Fantasy",2007,662,1],
+      [12,"Assassinio sull'Orient Express","Agatha Christie","Giallo",1934,256,2],
+      [13,"Il mastino dei Baskerville","Arthur Conan Doyle","Giallo",1902,224,2],
+      [14,"Dieci piccoli indiani","Agatha Christie","Giallo",1939,272,2],
+      [15,"Il Gattopardo","Giuseppe Tomasi di Lampedusa","Classico",1958,320,1],
+      [16,"I promessi sposi","Alessandro Manzoni","Classico",1827,720,4],
+      [17,"1984","George Orwell","Classico",1949,328,3],
+      [18,"Il vecchio e il mare","Ernest Hemingway","Classico",1952,127,2],
+      [19,"Il giovane Holden","J.D. Salinger","Classico",1951,277,2],
+      [20,"Il ritratto di Dorian Gray","Oscar Wilde","Classico",1890,254,1]
+    ]
+  },
+  soci:{
+    cols:["id_socio","nome","cognome","email","citta","telefono","data_nascita","data_iscrizione"],
+    meta:{id_socio:{pk:true,ai:true,type:"int"},nome:{nn:true,type:"varchar(50)"},cognome:{nn:true,type:"varchar(50)"},email:{uq:true,type:"varchar(100)"},citta:{type:"varchar(50)"},telefono:{type:"varchar(20)"},data_nascita:{type:"date"},data_iscrizione:{type:"date"}},
+    rows:[
+      [1,"Marta","Rossi","marta.rossi@mail.it","Scandiano","3331112233","2006-03-14","2023-09-10"],
+      [2,"Luca","Bianchi","luca.bianchi@mail.it","Correggio","3472223344","2007-07-02","2023-10-01"],
+      [3,"Sara","Verdi","sara.verdi@mail.it","Rubiera","3383334455","2004-11-23","2022-02-18"],
+      [4,"Paolo","Neri","paolo.neri@mail.it","Reggio Emilia",null,"2005-05-30","2024-01-12"],
+      [5,"Giulia","Ferrari","giulia.ferrari@mail.it","Scandiano","3294445566","2008-01-09","2024-03-05"],
+      [6,"Andrea","Conti","andrea.conti@mail.it","Casalgrande","3315556677","1999-09-17","2021-06-21"],
+      [7,"Elena","Galli","elena.galli@mail.it","Correggio",null,"2006-12-25","2023-11-30"],
+      [8,"Matteo","Russo","matteo.russo@mail.it","Rubiera","3406667788","2008-08-08","2024-09-02"],
+      [9,"Chiara","Moretti","chiara.moretti@mail.it","Reggio Emilia","3497778899","2003-04-04","2022-05-16"],
+      [10,"Davide","Costa","davide.costa@mail.it","Scandiano","3358889900","2005-10-19","2025-02-07"]
+    ]
+  },
+  prestiti:{
+    cols:["id_prestito","id_libro","id_socio","data_prestito","data_restituzione"],
+    meta:{id_prestito:{pk:true,ai:true,type:"int"},id_libro:{fk:["libri","id_libro"],type:"int"},id_socio:{fk:["soci","id_socio"],type:"int"},data_prestito:{nn:true,type:"date"},data_restituzione:{type:"date"}},
+    rows:[
+      [1,1,1,"2026-09-03","2026-09-20"],
+      [2,4,2,"2026-09-10","2026-10-05"],
+      [3,6,3,"2026-09-15","2026-09-30"],
+      [4,12,1,"2026-10-01","2026-10-18"],
+      [5,9,5,"2026-10-04",null],
+      [6,17,6,"2026-10-10","2026-10-29"],
+      [7,15,2,"2026-10-12",null],
+      [8,2,7,"2026-10-20","2026-11-08"],
+      [9,10,8,"2026-11-02",null],
+      [10,3,3,"2026-11-05","2026-11-22"],
+      [11,7,9,"2026-11-11","2026-11-30"],
+      [12,18,10,"2026-11-15",null],
+      [13,5,1,"2026-11-20","2026-12-04"],
+      [14,16,5,"2026-12-01",null]
+    ]
+  }
+};
+
+let DB={},SAFE=true;
+function resetDB(){
+  DB={};
+  for(const [k,v] of Object.entries(SEED)){
+    DB[k]={
+      cols:[...v.cols],
+      meta:JSON.parse(JSON.stringify(v.meta)),
+      rows:v.rows.map(r=>Object.fromEntries(v.cols.map((c,i)=>[c,r[i]]))),
+      nextId:v.rows.length+1
+    };
+  }
+  SAFE=true;
+}
+resetDB();
+
+const TBL=new Proxy({},{get:(_,n)=>DB[n]&&DB[n].rows});
+const TYPES=new Set("INT INTEGER BIGINT SMALLINT TINYINT VARCHAR CHAR TEXT DATE DATETIME TIMESTAMP DECIMAL NUMERIC FLOAT DOUBLE BOOLEAN".split(" "));
+const SQLERR=m=>{const e=new Error(m);e.sql=true;return e};
+const RES=new Set("SELECT FROM WHERE GROUP ORDER BY HAVING LIMIT OFFSET JOIN INNER LEFT OUTER ON AS AND OR".split(" "));
+const AGG=new Set(["COUNT","SUM","AVG","MIN","MAX"]);
+
+function tokenize(sql){
+  const T=[],re=/(\s+)|(--[^\n]*)|('(?:[^']|'')*'|"(?:[^"]|"")*")|(\d+(?:\.\d+)?)|([A-Za-z_][A-Za-z_0-9]*)|(<=|>=|<>|!=|[(),.*+\-\/%=<>;])|([\s\S])/y;
+  let m;
+  while(re.lastIndex<sql.length&&(m=re.exec(sql))){
+    if(m[1]||m[2])continue;
+    const s=m.index,e=re.lastIndex;
+    if(m[3]){const q=m[3][0];T.push({t:"str",v:m[3].slice(1,-1).split(q+q).join(q),s,e})}
+    else if(m[4])T.push({t:"num",v:parseFloat(m[4]),s,e});
+    else if(m[5])T.push({t:"id",v:m[5],u:m[5].toUpperCase(),s,e});
+    else if(m[6])T.push({t:"op",v:m[6],u:m[6],s,e});
+    else throw SQLERR(m[7]==="'"||m[7]==='"'?"Manca l'apice di chiusura di un testo.":`Carattere non valido: «${m[7]}». Usa apici singoli 'testo'.`);
+  }
+  return T;
+}
+
+function parse(sql,mode="select"){
+  const T=tokenize(sql);
+  if(!T.length)throw SQLERR("Scrivi un'istruzione SQL prima di eseguire.");
+  let p=0;
+  const isK=(...k)=>T[p]&&T[p].t==="id"&&k.includes(T[p].u);
+  const isO=o=>T[p]&&T[p].t==="op"&&T[p].v===o;
+  const fail=w=>{throw SQLERR(`Errore di sintassi: mi aspettavo ${w} ${T[p]?`vicino a «${sql.slice(T[p].s,T[p].e)}»`:"alla fine dell'istruzione"}.`)};
+  const eatK=k=>isK(k)?(p++,true):false;
+  const needK=k=>{if(!eatK(k))fail(`la parola ${k}`)};
+  const needO=o=>{if(isO(o))p++;else fail(`«${o}»`)};
+  const num=()=>{const t=T[p];if(!t||t.t!=="num")fail("un numero");p++;return t.v};
+  function tbl(){
+    const t=T[p];if(!t||t.t!=="id"||RES.has(t.u))fail("il nome di una tabella");p++;let al=null;
+    if(eatK("AS"))al=T[p++].v;else if(T[p]&&T[p].t==="id"&&!RES.has(T[p].u))al=T[p++].v;
+    return{n:t.v.toLowerCase(),a:(al||t.v).toLowerCase()};
+  }
+  const E=()=>OR();
+  function OR(){let l=AND();while(eatK("OR"))l={k:"bin",o:"OR",l,r:AND()};return l}
+  function AND(){let l=NOT();while(eatK("AND"))l={k:"bin",o:"AND",l,r:NOT()};return l}
+  function NOT(){if(eatK("NOT"))return{k:"not",e:NOT()};return CMP()}
+  function CMP(){
+    const l=ADD();
+    if(isK("IS")){p++;const n=eatK("NOT");needK("NULL");return{k:"isnull",e:l,n}}
+    const n=isK("NOT")&&T[p+1]&&["BETWEEN","IN","LIKE"].includes(T[p+1].u);if(n)p++;
+    if(eatK("BETWEEN")){const a=ADD();needK("AND");const b=ADD();return{k:"between",e:l,a,b,n}}
+    if(eatK("IN")){needO("(");const v=[E()];while(isO(","))p++,v.push(E());needO(")");return{k:"in",e:l,v,n}}
+    if(eatK("LIKE"))return{k:"like",e:l,r:ADD(),n};
+    const t=T[p];
+    if(t&&t.t==="op"&&["=","<",">","<=",">=","<>","!="].includes(t.v)){p++;return{k:"bin",o:t.v==="!="?"<>":t.v,l,r:ADD()}}
+    return l;
+  }
+  function ADD(){let l=MUL();while(isO("+")||isO("-")){const o=T[p++].v;l={k:"bin",o,l,r:MUL()}}return l}
+  function MUL(){let l=UN();while(isO("*")||isO("/")||isO("%")){const o=T[p++].v;l={k:"bin",o,l,r:UN()}}return l}
+  function UN(){if(isO("-")){p++;return{k:"neg",e:UN()}}return PRIM()}
+  function PRIM(){
+    const t=T[p];if(!t)fail("un valore o una colonna");
+    if(t.t==="num"||t.t==="str"){p++;return{k:"lit",v:t.v}}
+    if(isO("(")){p++;const e=E();needO(")");return e}
+    if(t.t==="id"){
+      if(RES.has(t.u))fail("un valore o una colonna");
+      if(t.u==="NULL"){p++;return{k:"lit",v:null}}
+      if(t.u==="TRUE"||t.u==="FALSE"){p++;return{k:"lit",v:t.u==="TRUE"}}
+      if(T[p+1]&&T[p+1].t==="op"&&T[p+1].v==="("){
+        p+=2;let d=false,a=[];
+        if(isO("*")){p++;a=[{k:"star"}]}
+        else if(!isO(")")){d=eatK("DISTINCT");a.push(E());while(isO(","))p++,a.push(E())}
+        needO(")");return{k:"fn",n:t.u,a,d};
+      }
+      p++;
+      if(isO(".")){p++;const c=T[p];if(!c||c.t!=="id")fail("il nome di una colonna");p++;return{k:"col",t:t.v.toLowerCase(),c:c.v.toLowerCase()}}
+      return{k:"col",c:t.v.toLowerCase()};
+    }
+    fail("un valore o una colonna");
+  }
+
+  const end=()=>{if(isO(";"))p++;if(p<T.length)fail("la fine dell'istruzione (un comando alla volta)")};
+  const ident=()=>{const t=T[p];if(!t||t.t!=="id")fail("un nome");p++;return t.v.toLowerCase()};
+  const chk=()=>{needO("(");const s0=T[p].s,e=E(),txt=sql.slice(s0,T[p-1].e);needO(")");return{e,txt}};
+  function colType(){
+    const t=T[p];
+    if(!t||t.t!=="id"||!TYPES.has(t.u))throw SQLERR(`Tipo di dato sconosciuto${t?`: «${t.v}»`:""}. Usa INT, VARCHAR(n), DATE, DECIMAL(p,s)…`);
+    p++;const a=[];
+    if(isO("(")){p++;a.push(num());if(isO(",")){p++;a.push(num())}needO(")")}
+    if(t.u==="VARCHAR"&&!a.length)throw SQLERR("VARCHAR richiede la lunghezza massima, per esempio VARCHAR(50).");
+    return{base:t.u.toLowerCase(),a,label:t.u+(a.length?`(${a.join(",")})`:"")};
+  }
+
+  if(!isK("SELECT")){
+    if(mode==="select"){
+      const w=T[0]&&T[0].u;
+      throw SQLERR(["INSERT","UPDATE","DELETE","CREATE","DROP","ALTER","USE","SHOW","DESCRIBE","SET"].includes(w)
+        ?`Questa finestra accetta solo query SELECT: prova «${w}» nel Playground o nella sezione DML/DDL.`:"Una query di lettura deve iniziare con SELECT.");
+    }
+    const w=T[0].u;p++;
+    if(w==="CREATE"){
+      if(eatK("DATABASE")||eatK("SCHEMA")){if(eatK("IF")){needK("NOT");needK("EXISTS")}const n=ident();end();return{t:"msg",msg:`Database «${n}» pronto. Qui lavori già dentro «biblioteca».`}}
+      needK("TABLE");let ine=false;if(eatK("IF")){needK("NOT");needK("EXISTS");ine=true}
+      const name=ident();needO("(");
+      const defs=[],tchecks=[],fks=[],tuq=[];let tpk=null;
+      do{
+        if(eatK("PRIMARY")){needK("KEY");needO("(");tpk=[ident()];while(isO(","))p++,tpk.push(ident());needO(")")}
+        else if(eatK("FOREIGN")){needK("KEY");needO("(");const c=ident();needO(")");needK("REFERENCES");const rt=ident();needO("(");const rc=ident();needO(")");fks.push({c,rt,rc})}
+        else if(eatK("CHECK"))tchecks.push(chk());
+        else if(eatK("UNIQUE")){eatK("KEY");needO("(");tuq.push(ident());needO(")")}
+        else{
+          const d={n:ident(),chk:[]},ty=colType();d.base=ty.base;d.a=ty.a;d.typeLabel=ty.label;
+          for(;;){
+            if(eatK("NOT")){needK("NULL");d.nn=true}
+            else if(eatK("NULL")){}
+            else if(eatK("PRIMARY")){needK("KEY");d.pk=true}
+            else if(eatK("AUTO_INCREMENT"))d.ai=true;
+            else if(eatK("UNIQUE")){eatK("KEY");d.uq=true}
+            else if(eatK("DEFAULT"))d.def=ev(UN(),{});
+            else if(eatK("CHECK"))d.chk.push(chk());
+            else if(eatK("REFERENCES")){const rt=ident();needO("(");const rc=ident();needO(")");fks.push({c:d.n,rt,rc})}
+            else break;
+          }
+          defs.push(d);
+        }
+      }while(isO(",")&&p++);
+      needO(")");end();return{t:"create",name,defs,tchecks,fks,tpk,tuq,ine};
+    }
+    if(w==="DROP"){
+      if(eatK("DATABASE")||eatK("SCHEMA")){ident();end();return{t:"msg",msg:"Il playground non elimina il database."}}
+      needK("TABLE");let ie=false;if(eatK("IF")){needK("EXISTS");ie=true}
+      const name=ident();end();return{t:"drop",name,ie};
+    }
+    if(w==="USE"){const n=ident();end();return{t:"msg",msg:`Database «${n}» selezionato.`}}
+    if(w==="SET"){const n=ident();needO("=");const v=num();end();return n==="sql_safe_updates"?{t:"safe",v:v!==0}:{t:"msg",msg:"Impostazione registrata."}}
+    if(w==="SHOW"){needK("TABLES");end();return{t:"show"}}
+    if(w==="DESCRIBE"||w==="DESC"){const name=ident();end();return{t:"desc",name}}
+    if(w==="INSERT"){
+      eatK("INTO");const name=ident();let cols=null;
+      if(isO("(")){p++;cols=[ident()];while(isO(","))p++,cols.push(ident());needO(")")}
+      needK("VALUES");const rows=[];
+      do{needO("(");const r=[E()];while(isO(","))p++,r.push(E());needO(")");rows.push(r)}while(isO(",")&&p++);
+      end();return{t:"insert",name,cols,rows};
+    }
+    if(w==="UPDATE"){
+      const name=ident();needK("SET");const sets=[];
+      do{const c=ident();needO("=");sets.push({c,e:E()})}while(isO(",")&&p++);
+      let where=null;if(eatK("WHERE"))where=E();end();return{t:"update",name,sets,where};
+    }
+    if(w==="DELETE"){needK("FROM");const name=ident();let where=null;if(eatK("WHERE"))where=E();end();return{t:"delete",name,where};}
+    throw SQLERR(w==="ALTER"?"ALTER TABLE non è simulato qui: provalo direttamente in MySQL Workbench.":"Istruzione non riconosciuta.");
+  }
+
+  p++;
+  const q={t:"select",dist:eatK("DISTINCT"),cols:[],joins:[],gb:[],ob:[]};
+  for(;;){
+    if(isO("*")){p++;q.cols.push({e:{k:"star"},name:"*"})}
+    else{
+      if(!T[p])fail("una colonna");
+      const s=T[p].s,e=E(),en=T[p-1].e;let al=null;
+      if(eatK("AS")){const a=T[p++];if(!a||a.t==="num")fail("un alias");al=a.v}
+      else if(T[p]&&T[p].t==="id"&&!RES.has(T[p].u))al=T[p++].v;
+      q.cols.push({e,al,name:al||(e.k==="col"?e.c:sql.slice(s,en))});
+    }
+    if(isO(","))p++;else break;
+  }
+  if(eatK("FROM")){
+    q.from=tbl();
+    while(isK("INNER","LEFT","JOIN")){
+      const left=isK("LEFT");if(isK("INNER","LEFT"))p++;eatK("OUTER");needK("JOIN");
+      const t=tbl();needK("ON");q.joins.push({left,t,on:E()});
+    }
+  }
+  if(eatK("WHERE"))q.where=E();
+  if(eatK("GROUP")){needK("BY");do q.gb.push(E());while(isO(",")&&p++)}
+  if(eatK("HAVING"))q.having=E();
+  if(eatK("ORDER")){needK("BY");do{const e=E();let d=false;if(eatK("DESC"))d=true;else eatK("ASC");q.ob.push({e,d})}while(isO(",")&&p++)}
+  if(eatK("LIMIT")){q.limit=num();if(isO(",")){p++;q.off=q.limit;q.limit=num()}else if(eatK("OFFSET"))q.off=num()}
+  end();
+  return q;
+}
+
+const cmp=(a,b)=>{
+  if(typeof a!==typeof b){const x=Number(a),y=Number(b);if(!isNaN(x)&&!isNaN(y)){a=x;b=y}else{a=String(a);b=String(b)}}
+  if(typeof a==="string"){a=a.toLowerCase();b=b.toLowerCase()}
+  return a<b?-1:a>b?1:0;
+};
+const rnd=(x,d=0)=>{const f=10**d;return Math.sign(x)*Math.round(Math.abs(x)*f+1e-9)/f};
+const T3=v=>v==null?null:!!v;
+const hasAgg=e=>!e||typeof e!=="object"?false:(e.k==="fn"&&AGG.has(e.n))||Object.values(e).some(v=>Array.isArray(v)?v.some(hasAgg):hasAgg(v));
+
+function col(e,c){
+  if(e.t){
+    const r=c[e.t];if(!r)throw SQLERR(`Tabella o alias sconosciuto: «${e.t}».`);
+    if(!(e.c in r))throw SQLERR(`Colonna sconosciuta: «${e.t}.${e.c}».`);
+    return r[e.c];
+  }
+  const h=Object.values(c).filter(r=>e.c in r);
+  if(!h.length)throw SQLERR(`Colonna sconosciuta: «${e.c}». Se è un testo, scrivilo tra apici ('${e.c}'); altrimenti controlla il nome.`);
+  if(h.length>1)throw SQLERR(`Colonna ambigua: «${e.c}». Specifica quale tabella intendi (es. libri.${e.c}).`);
+  return h[0][e.c];
+}
+function ev(e,c,g){
+  switch(e.k){
+    case "lit":return e.v;
+    case "col":return col(e,c);
+    case "neg":{const v=ev(e.e,c,g);return v==null?null:-v}
+    case "not":return T3(ev(e.e,c,g))==null?null:!ev(e.e,c,g);
+    case "isnull":{const v=ev(e.e,c,g)==null;return e.n?!v:v}
+    case "between":{
+      const v=ev(e.e,c,g),a=ev(e.a,c,g),b=ev(e.b,c,g);
+      if(v==null||a==null||b==null)return null;
+      const r=cmp(v,a)>=0&&cmp(v,b)<=0;return e.n?!r:r;
+    }
+    case "in":{
+      const v=ev(e.e,c,g);if(v==null)return null;
+      let nul=false,hit=false;
+      for(const x of e.v){const w=ev(x,c,g);if(w==null)nul=true;else if(cmp(v,w)===0)hit=true}
+      if(!hit&&nul)return null;return e.n?!hit:hit;
+    }
+    case "like":{
+      const v=ev(e.e,c,g),pt=ev(e.r,c,g);if(v==null||pt==null)return null;
+      const re=new RegExp("^"+String(pt).replace(/[.*+?^${}()|[\]\\]/g,"\\$&").replace(/%/g,"[\\s\\S]*").replace(/_/g,"[\\s\\S]")+"$","i");
+      const r=re.test(String(v));return e.n?!r:r;
+    }
+    case "bin":return bin(e,c,g);
+    case "fn":return fn(e,c,g);
+  }
+  throw SQLERR("Espressione non supportata.");
+}
+function bin(e,c,g){
+  const o=e.o;
+  if(o==="AND"||o==="OR"){
+    const a=T3(ev(e.l,c,g)),b=T3(ev(e.r,c,g));
+    if(o==="AND")return(a===false||b===false)?false:(a==null||b==null)?null:true;
+    return(a===true||b===true)?true:(a==null||b==null)?null:false;
+  }
+  const a=ev(e.l,c,g),b=ev(e.r,c,g);if(a==null||b==null)return null;
+  switch(o){
+    case "=":return cmp(a,b)===0;case "<>":return cmp(a,b)!==0;case "<":return cmp(a,b)<0;
+    case ">":return cmp(a,b)>0;case "<=":return cmp(a,b)<=0;case ">=":return cmp(a,b)>=0;
+    case "+":return Number(a)+Number(b);case "-":return Number(a)-Number(b);case "*":return Number(a)*Number(b);
+    case "/":return Number(b)===0?null:Number(a)/Number(b);case "%":return Number(b)===0?null:Number(a)%Number(b);
+  }
+}
+function fn(e,c,g){
+  const n=e.n;
+  if(AGG.has(n)){
+    if(!g)throw SQLERR(`${n}() è una funzione di aggregazione: non si può usare in WHERE.`);
+    if(e.a[0].k==="star")return g.length;
+    let v=g.map(r=>ev(e.a[0],r)).filter(x=>x!=null);
+    if(e.d)v=[...new Set(v)];
+    if(n==="COUNT")return v.length;
+    if(!v.length)return null;
+    if(n==="SUM")return v.reduce((s,x)=>s+Number(x),0);
+    if(n==="AVG")return v.reduce((s,x)=>s+Number(x),0)/v.length;
+    return v.reduce((m,x)=>(n==="MIN"?cmp(x,m)<0:cmp(x,m)>0)?x:m);
+  }
+  const a=e.a.map(x=>ev(x,c,g));
+  if(n==="CONCAT")return a.some(x=>x==null)?null:a.join("");
+  if(n==="IFNULL"||n==="COALESCE")return a.find(x=>x!=null)??null;
+  if(a[0]==null)return null;
+  switch(n){
+    case "ROUND":return rnd(Number(a[0]),Number(a[1]||0));
+    case "CEIL":case "CEILING":return Math.ceil(a[0]);
+    case "FLOOR":return Math.floor(a[0]);
+    case "ABS":return Math.abs(a[0]);
+    case "UPPER":return String(a[0]).toUpperCase();
+    case "LOWER":return String(a[0]).toLowerCase();
+    case "LENGTH":return String(a[0]).length;
+    case "YEAR":return +String(a[0]).slice(0,4);
+    case "MONTH":return +String(a[0]).slice(5,7);
+  }
+  throw SQLERR(`Funzione non supportata: ${n}().`);
+}
+
+function getT(r){
+  const t=TBL[r.n];
+  if(!t)throw SQLERR(`La tabella «${r.n}» non esiste. Tabelle disponibili: ${Object.keys(DB).join(", ")}.`);
+  return{rows:t,nul:Object.fromEntries(DB[r.n].cols.map(c=>[c,null])),cols:DB[r.n].cols};
+}
+
+function runSelect(q,sql=""){
+  let ctxs=[{}];
+  if(q.from){
+    ctxs=getT(q.from).rows.map(r=>({[q.from.a]:r}));
+    for(const j of q.joins){
+      const t=getT(j.t),out=[];
+      for(const c of ctxs){
+        let m=false;
+        for(const r of t.rows){const x={...c,[j.t.a]:r};if(ev(j.on,x)===true){out.push(x);m=true}}
+        if(!m&&j.left)out.push({...c,[j.t.a]:t.nul});
+      }
+      ctxs=out;
+    }
+  }
+  if(q.where)ctxs=ctxs.filter(c=>ev(q.where,c)===true);
+  let cols=[];
+  for(const c of q.cols){
+    if(c.e.k==="star"){
+      if(!q.from)throw SQLERR("SELECT * richiede una clausola FROM.");
+      for(const t of [q.from,...q.joins.map(j=>j.t)])for(const n of getT(t).cols)cols.push({e:{k:"col",t:t.a,c:n},name:n});
+    }else cols.push(c);
+  }
+  const al={};cols.forEach(c=>{if(c.al)al[c.al.toLowerCase()]=c.e});
+  const sub=e=>!e||typeof e!=="object"?e:Array.isArray(e)?e.map(sub):(e.k==="col"&&!e.t&&al[e.c]?al[e.c]:Object.fromEntries(Object.entries(e).map(([k,v])=>[k,sub(v)])));
+  const having=q.having&&sub(q.having);
+  const ob=q.ob.map(o=>({d:o.d,e:o.e.k==="lit"&&typeof o.e.v==="number"&&cols[o.e.v-1]?cols[o.e.v-1].e:sub(o.e)}));
+  const agg=q.gb.length>0||cols.some(c=>hasAgg(c.e))||hasAgg(having)||ob.some(o=>hasAgg(o.e));
+  let groups;
+  if(agg){
+    const m=new Map();
+    for(const c of ctxs){const k=JSON.stringify(q.gb.map(e=>ev(e,c)));if(!m.has(k))m.set(k,[]);m.get(k).push(c)}
+    if(!q.gb.length&&!m.size)m.set("",[]);
+    groups=[...m.values()];
+    if(having)groups=groups.filter(g=>ev(having,g[0]||{},g)===true);
+  }else groups=ctxs.map(c=>[c]);
+  let out=groups.map(g=>{const c=g[0]||{},gg=agg?g:undefined;return{v:cols.map(x=>ev(x.e,c,gg)),k:ob.map(o=>ev(o.e,c,gg))}});
+  if(q.dist){const s=new Set();out=out.filter(r=>{const k=JSON.stringify(r.v);return s.has(k)?false:(s.add(k),true)})}
+  if(ob.length)out.sort((a,b)=>{
+    for(let i=0;i<ob.length;i++){
+      const x=a.k[i],y=b.k[i],r=x==null?(y==null?0:-1):y==null?1:cmp(x,y);
+      if(r)return ob[i].d?-r:r;
+    }
+    return 0;
+  });
+  const off=q.off||0;
+  out=out.slice(off,off+(q.limit??1e9));
+  return{kind:"table",cols:cols.map(c=>c.name),rows:out.map(r=>r.v)};
+}
+
+function validateRow(t,row,ignoreIdx=-1){
+  for(const c of t.cols){
+    const m=t.meta[c]||{};
+    if(row[c]==null&&m.nn)throw SQLERR(`La colonna «${c}» ha il vincolo NOT NULL: non può restare vuota.`);
+    if(row[c]!=null&&(m.pk||m.uq)){
+      if(t.rows.some((r,i)=>i!==ignoreIdx&&r[c]===row[c]))
+        throw SQLERR(`Violazione di unicità su «${c}»: il valore ${row[c]} è già presente.`);
+    }
+    if(row[c]!=null&&m.fk){
+      const [rt,rc]=m.fk;
+      if(!DB[rt]||!DB[rt].rows.some(r=>r[rc]===row[c]))
+        throw SQLERR(`Vincolo FOREIGN KEY violato su «${c}»: il valore ${row[c]} non esiste in ${rt}(${rc}).`);
+    }
+    if(m.chk){
+      for(const ch of m.chk){if(ev(ch.e,{[t.name]:row})===false)throw SQLERR(`Vincolo CHECK (${ch.txt}) non rispettato.`)}
+    }
+  }
+  if(t.tchecks){
+    for(const ch of t.tchecks){if(ev(ch.e,{[t.name]:row})===false)throw SQLERR(`Vincolo CHECK (${ch.txt}) non rispettato.`)}
+  }
+}
+
+function execSQL(sql,mode="all"){
+  const q=parse(sql,mode==="select"?"select":"all");
+  if(q.t==="select")return runSelect(q,sql);
+  if(q.t==="msg")return{kind:"msg",msg:q.msg};
+  if(q.t==="safe"){SAFE=q.v;return{kind:"msg",msg:`SQL_SAFE_UPDATES impostato a ${SAFE?1:0}.`}}
+  if(q.t==="show")return{kind:"table",cols:["Tables_in_biblioteca"],rows:Object.keys(DB).map(k=>[k])};
+  if(q.t==="desc"){
+    const t=DB[q.name];if(!t)throw SQLERR(`La tabella «${q.name}» non esiste.`);
+    return{kind:"table",cols:["Field","Type","Null","Key","Default","Extra"],rows:t.cols.map(c=>{
+      const m=t.meta[c]||{};
+      return[c,m.type||"varchar(50)",m.nn||m.pk?"NO":"YES",m.pk?"PRI":m.uq?"UNI":m.fk?"MUL":"",m.def??null,m.ai?"auto_increment":""];
+    })};
+  }
+  if(q.t==="create"){
+    if(DB[q.name]){if(q.ine)return{kind:"msg",msg:`La tabella «${q.name}» esiste già.`};throw SQLERR(`La tabella «${q.name}» esiste già.`)}
+    const cols=[],meta={};
+    for(const d of q.defs){
+      cols.push(d.n);
+      meta[d.n]={type:d.typeLabel,nn:!!d.nn||!!d.pk,pk:!!d.pk,ai:!!d.ai,uq:!!d.uq,def:d.def,chk:d.chk};
+    }
+    if(q.tpk)q.tpk.forEach(c=>{if(meta[c]){meta[c].pk=true;meta[c].nn=true}});
+    if(q.tuq)q.tuq.forEach(c=>{if(meta[c])meta[c].uq=true});
+    for(const f of q.fks){
+      if(!DB[f.rt])throw SQLERR(`Tabella di riferimento inesistente nella FOREIGN KEY: «${f.rt}».`);
+      if(meta[f.c])meta[f.c].fk=[f.rt,f.rc];
+    }
+    DB[q.name]={name:q.name,cols,meta,rows:[],nextId:1,tchecks:q.tchecks};
+    return{kind:"msg",msg:`Tabella «${q.name}» creata (${cols.length} colonne).`};
+  }
+  if(q.t==="drop"){
+    if(!DB[q.name]){if(q.ie)return{kind:"msg",msg:`La tabella «${q.name}» non esisteva.`};throw SQLERR(`Tabella sconosciuta: «${q.name}».`)}
+    if(SEED[q.name])throw SQLERR(`Non puoi eliminare la tabella principale «${q.name}».`);
+    delete DB[q.name];
+    return{kind:"msg",msg:`Tabella «${q.name}» eliminata.`};
+  }
+  if(q.t==="insert"){
+    const t=DB[q.name];if(!t)throw SQLERR(`La tabella «${q.name}» non esiste.`);
+    t.name=q.name;
+    const cols=q.cols||t.cols;
+    for(const c of cols)if(!t.cols.includes(c))throw SQLERR(`Colonna sconosciuta in «${q.name}»: «${c}».`);
+    let count=0;
+    for(const vals of q.rows){
+      if(vals.length!==cols.length)throw SQLERR(`Numero di valori (${vals.length}) diverso dal numero di colonne (${cols.length}).`);
+      const row=Object.fromEntries(t.cols.map(c=>[c,t.meta[c]?.def??null]));
+      cols.forEach((c,i)=>row[c]=ev(vals[i],{}));
+      for(const c of t.cols){
+        if(t.meta[c]?.ai){
+          if(row[c]==null)row[c]=t.nextId++;
+          else t.nextId=Math.max(t.nextId,Number(row[c])+1);
+        }
+      }
+      validateRow(t,row);
+      t.rows.push(row);count++;
+    }
+    return{kind:"msg",msg:`Inserit${count===1?"a 1 riga":"e "+count+" righe"} in «${q.name}».`};
+  }
+  if(q.t==="update"){
+    const t=DB[q.name];if(!t)throw SQLERR(`La tabella «${q.name}» non esiste.`);
+    t.name=q.name;
+    if(SAFE&&!q.where)throw SQLERR("Errore 1175 (Safe Update Mode): stai usando UPDATE senza WHERE! Aggiungi una condizione WHERE oppure esegui SET SQL_SAFE_UPDATES = 0.");
+    const pkCol=t.cols.find(c=>t.meta[c]?.pk);
+    if(SAFE&&q.where&&pkCol){
+      const usesPk=JSON.stringify(q.where).includes(`"c":"${pkCol}"`);
+      if(!usesPk)throw SQLERR(`Errore 1175 (Safe Update Mode): la clausola WHERE non usa la chiave primaria (${pkCol}). In Workbench serve WHERE ${pkCol} = ... oppure SET SQL_SAFE_UPDATES = 0.`);
+    }
+    let count=0;
+    t.rows.forEach((r,idx)=>{
+      if(!q.where||ev(q.where,{[q.name]:r})===true){
+        const next={...r};
+        for(const s of q.sets){
+          if(!(s.c in next))throw SQLERR(`Colonna sconosciuta: «${s.c}».`);
+          next[s.c]=ev(s.e,{[q.name]:r});
+        }
+        validateRow(t,next,idx);
+        Object.assign(r,next);count++;
+      }
+    });
+    return{kind:"msg",msg:`Aggiornat${count===1?"a 1 riga":"e "+count+" righe"} in «${q.name}».`};
+  }
+  if(q.t==="delete"){
+    const t=DB[q.name];if(!t)throw SQLERR(`La tabella «${q.name}» non esiste.`);
+    if(SAFE&&!q.where)throw SQLERR("Errore 1175 (Safe Update Mode): DELETE senza WHERE cancellerebbe TUTTA la tabella! Aggiungi WHERE o disattiva Safe Updates.");
+    const pkCol=t.cols.find(c=>t.meta[c]?.pk);
+    if(SAFE&&q.where&&pkCol){
+      const usesPk=JSON.stringify(q.where).includes(`"c":"${pkCol}"`);
+      if(!usesPk)throw SQLERR(`Errore 1175 (Safe Update Mode): DELETE usa una condizione non basata sulla chiave primaria (${pkCol}). In Workbench serve SET SQL_SAFE_UPDATES = 0.`);
+    }
+    const before=t.rows.length;
+    const kept=[];
+    for(const r of t.rows){
+      const del=!q.where||ev(q.where,{[q.name]:r})===true;
+      if(del){
+        for(const [oname,ot] of Object.entries(DB)){
+          if(oname===q.name)continue;
+          for(const oc of ot.cols){
+            const fk=ot.meta[oc]?.fk;
+            if(fk&&fk[0]===q.name&&ot.rows.some(or=>or[oc]===r[fk[1]]))
+              throw SQLERR(`Impossibile eliminare: la riga è referenziata dalla tabella «${oname}» (vincolo FOREIGN KEY).`);
+          }
+        }
+      }else kept.push(r);
+    }
+    t.rows=kept;
+    const count=before-kept.length;
+    return{kind:"msg",msg:`Eliminat${count===1?"a 1 riga":"e "+count+" righe"} da «${q.name}».`};
+  }
+}
+
+const runSQL=sql=>execSQL(sql,"select");
+
+function maskWhere(table,cond){
+  const q=parse(`SELECT * FROM ${table} WHERE ${cond}`);
+  return TBL[table].map(r=>ev(q.where,{[table]:r})===true);
+}
+
+function cmpRes(a,b,ord){
+  if(a.cols.length!==b.cols.length)return `Le colonne sono ${a.cols.length}, ma ne servono ${b.cols.length}: rileggi quali colonne chiede il testo.`;
+  if(a.cols.some((c,i)=>c.toLowerCase()!==b.cols[i].toLowerCase()))
+    return `Le colonne non coincidono con quelle richieste (nome o ordine). Le tue: ${a.cols.join(", ")}. Se il testo chiede un nome per la colonna, usa AS.`;
+  const ka=a.rows.map(r=>JSON.stringify(r)),kb=b.rows.map(r=>JSON.stringify(r));
+  if(ka.length!==kb.length)return `Il risultato ha ${ka.length} righe, ma ne dovrebbe avere ${kb.length}: ${ka.length>kb.length?"il filtro lascia passare troppe righe":"il filtro è troppo severo o manca qualcosa"}.`;
+  const sa=[...ka].sort(),sb=[...kb].sort();
+  if(sa.some((x,i)=>x!==sb[i]))return "Il numero di righe è giusto, ma il contenuto no: controlla la condizione nel WHERE o i calcoli.";
+  if(ord&&ka.some((x,i)=>x!==kb[i]))return "Le righe giuste ci sono, ma l'ordine non è quello richiesto: controlla ORDER BY (ASC o DESC).";
+  return null;
+}
+
+/* ============================================================================
+   2. CONTENUTI DEL CORSO (TUTTI GLI 8 MODULI)
+============================================================================ */
+const MODULES=[];
+
+/* ================= MODULO 1 ================= */
+MODULES.push({title:"Le basi di SQL",lessons:[
+{id:"m1-intro",title:"Database, tabelle e SQL",tags:["DQL","DML","DDL"],ex:["tutti"],
+html:`
+<p class="lead">Un database è un archivio ordinato di informazioni. SQL è il linguaggio con cui gli fai domande e gli dai ordini.</p>
+<h2>L'idea</h2>
+<p>I dati stanno in <strong>tabelle</strong>, come fogli di calcolo. Ogni <strong>colonna</strong> descrive una caratteristica (il titolo, l'autore…). Ogni <strong>riga</strong> (o record) è un elemento: un libro, un socio, un prestito. Queste sono le prime righe della tabella <code>libri</code>:</p>
+<try data-e="SELECT *::scegli tutte le colonne;FROM libri::dalla tabella libri;LIMIT 4::fermati alle prime 4 righe">SELECT * FROM libri LIMIT 4;</try>
+<h2>Tre famiglie di comandi</h2>
+<ul class="keyword-list">
+<li><span>DQL</span><span><strong>Interrogare.</strong> SELECT legge i dati senza cambiarli.</span></li>
+<li><span>DML</span><span><strong>Modificare i dati.</strong> INSERT aggiunge, UPDATE cambia, DELETE toglie righe.</span></li>
+<li><span>DDL</span><span><strong>Definire la struttura.</strong> CREATE, ALTER e DROP creano, modificano o eliminano tabelle e database.</span></li>
+</ul>
+<p>La tua prova ha due parti: la Parte 1 usa solo DQL; la Parte 2 usa DDL (creare una tabella) e DML (inserire, aggiornare, cancellare).</p>
+<h2>Il database biblioteca</h2>
+<ul class="keyword-list">
+<li><span>libri</span><span>un libro per riga: titolo, autore, genere, anno, pagine, copie. Chiave primaria: <code>id_libro</code>.</span></li>
+<li><span>soci</span><span>una persona iscritta per riga: nome, cognome, città, date. Chiave primaria: <code>id_socio</code>.</span></li>
+<li><span>prestiti</span><span>un prestito per riga. Contiene <code>id_libro</code> e <code>id_socio</code>, che puntano alle altre due tabelle (chiavi esterne).</span></li>
+</ul>
+<h2>Regole di scrittura</h2>
+<ul>
+<li>Ogni istruzione finisce con un punto e virgola <code>;</code>.</li>
+<li>Le parole chiave (SELECT, FROM…) si scrivono per convenzione in maiuscolo.</li>
+<li>I testi si scrivono tra apici singoli: <code>'Giallo'</code>.</li>
+<li>I commenti iniziano con <code>--</code>.</li>
+</ul>
+<div class="callout mistake"><strong>Errore comune</strong>Scrivere due query una dopo l'altra senza <code>;</code> in mezzo: MySQL non capisce dove finisce la prima.</div>
+`,
+quiz:[
+{id:"m1a-q1",type:"mc",lv:1,q:"Quale comando serve solo per <strong>leggere</strong> i dati?",opts:["INSERT","SELECT","DELETE","CREATE"],a:1,why:"SELECT è l'unico comando DQL: legge i dati senza cambiarli."},
+{id:"m1a-q2",type:"mc",lv:1,q:"Creare una nuova tabella con CREATE TABLE è un'operazione…",opts:["DQL","DML","DDL"],a:2,why:"CREATE definisce la struttura (DDL). Inserire righe nella tabella, invece, sarà DML."}
+]},
+
+{id:"m1-select",title:"SELECT e FROM",tags:["DQL"],ex:[1,3],
+html:`
+<h2>L'idea</h2>
+<p>Una query risponde a due domande: <em>quali colonne voglio vedere?</em> e <em>da quale tabella le prendo?</em> Per questo servono <code>SELECT</code> e <code>FROM</code>.</p>
+<h2>La sintassi</h2>
+<sql>SELECT colonna1, colonna2
+FROM nome_tabella;</sql>
+<ul class="keyword-list">
+<li><span>SELECT</span><span>elenca le colonne da mostrare, separate da virgole.</span></li>
+<li><span>FROM</span><span>indica la tabella che contiene quelle colonne.</span></li>
+</ul>
+<h2>Con la biblioteca</h2>
+<p>Il risultato mostra le colonne <strong>nell'ordine in cui le scrivi</strong>, non in quello della tabella. Prova a scambiare <code>titolo</code> e <code>autore</code>.</p>
+<try data-e="SELECT titolo, autore::due colonne, in questo ordine;FROM libri::la tabella di partenza">SELECT titolo, autore
+FROM libri;</try>
+<div class="callout mistake"><strong>Virgola di troppo o dimenticata</strong>Prima di FROM non ci va mai la virgola. Al contrario, se dimentichi la virgola tra due colonne (<code>SELECT titolo autore</code>), MySQL pensa che <code>autore</code> sia un alias per <code>titolo</code>!</div>
+`,
+quiz:[
+{id:"m1b-q1",type:"fill",lv:1,q:"Completa la query per vedere nome e cognome dei soci.",sql:"SELECT nome, cognome\n___ soci;",a:[["from"]],why:"FROM indica la tabella da cui prendere le colonne."},
+{id:"m1b-q2",type:"query",lv:1,q:"Mostra <code>email</code> e <code>telefono</code> di tutti i soci, in questo ordine.",sol:"SELECT email, telefono FROM soci;",ord:true,hints:["Le colonne stanno nella tabella <code>soci</code>.","SELECT colonna1, colonna2 FROM tabella;"]}
+]},
+
+{id:"m1-colonne",title:"Colonne, asterisco e alias",tags:["DQL"],ex:[1,3,11],
+html:`
+<h2>L'idea</h2>
+<p>Puoi chiedere <strong>tutte</strong> le colonne con l'asterisco <code>*</code>, oppure scegliere solo quelle che servono. Puoi anche dare alle colonne un <strong>nome nuovo</strong> nel risultato, detto alias.</p>
+<h2>La sintassi</h2>
+<sql>SELECT colonna AS nuovo_nome
+FROM tabella;</sql>
+<ul class="keyword-list">
+<li><span>*</span><span>tutte le colonne, nell'ordine della tabella.</span></li>
+<li><span>AS</span><span>assegna un alias: l'intestazione che comparirà nel risultato. Non modifica la tabella.</span></li>
+</ul>
+<h2>Con la biblioteca</h2>
+<try data-e="titolo AS libro::mostra titolo chiamandolo libro;pagine AS numero_pagine::stessa idea per pagine">SELECT titolo AS libro, pagine AS numero_pagine
+FROM libri
+LIMIT 5;</try>
+<p><strong>Quando usare l'asterisco?</strong> Solo per esplorare una tabella. Quando un esercizio elenca le colonne, scrivi proprio quelle e <strong>nell'ordine indicato</strong>.</p>
+<div class="callout mistake"><strong>Alias con spazi</strong>Scrivi <code>giorni_lettura</code> con l'underscore <code>_</code>, mai con lo spazio.</div>
+`,
+quiz:[
+{id:"m1c-q1",type:"mc",lv:1,q:"Il testo chiede «mostra cognome e nome». Quale scrittura è giusta?",opts:["<code>SELECT * FROM soci;</code>","<code>SELECT nome, cognome FROM soci;</code>","<code>SELECT cognome, nome FROM soci;</code>"],a:2,why:"Le colonne vanno nell'ordine del testo: prima cognome, poi nome."},
+{id:"m1c-q2",type:"query",lv:2,q:"Mostra <code>titolo</code> e <code>copie</code> dei libri, chiamando la seconda colonna <code>disponibili</code>.",sol:"SELECT titolo, copie AS disponibili FROM libri;",ord:true,hints:["Dopo la colonna scrivi AS e il nuovo nome.","SELECT titolo, copie AS ... FROM libri;"]}
+]},
+
+{id:"m1-struttura",title:"Come è fatta una query",tags:["DQL"],ex:["tutti"],
+html:`
+<h2>L'idea</h2>
+<p>Una query è composta da <strong>clausole</strong> che vanno sempre scritte in un ordine fisso.</p>
+<h2>L'ordine di scrittura</h2>
+<ul class="keyword-list">
+<li><span>SELECT</span><span>quali colonne o calcoli mostrare (obbligatoria).</span></li>
+<li><span>FROM</span><span>da quale tabella o tabelle (obbligatoria).</span></li>
+<li><span>WHERE</span><span>quali righe tenere (filtro).</span></li>
+<li><span>GROUP BY</span><span>raggruppa le righe.</span></li>
+<li><span>HAVING</span><span>filtra i gruppi.</span></li>
+<li><span>ORDER BY</span><span>in quale ordine mostrare il risultato.</span></li>
+<li><span>LIMIT</span><span>quante righe al massimo mostrare.</span></li>
+</ul>
+<h2>Come ragiona MySQL</h2>
+<p>MySQL parte dalla tabella (<code>FROM</code>), filtra le righe (<code>WHERE</code>), estrae le colonne (<code>SELECT</code>), ordina (<code>ORDER BY</code>) e infine taglia (<code>LIMIT</code>).</p>
+<try data-e="SELECT titolo, pagine::colonne da mostrare;FROM libri::tabella;WHERE genere = 'Fantasy'::filtro sulle righe;ORDER BY pagine::ordinamento;LIMIT 2::taglio finale">SELECT titolo, pagine
+FROM libri
+WHERE genere = 'Fantasy'
+ORDER BY pagine
+LIMIT 2;</try>
+<div class="callout mistake"><strong>Errore comune</strong>Mettere <code>WHERE</code> dopo <code>ORDER BY</code> genera subito un errore di sintassi.</div>
+`,
+quiz:[
+{id:"m1d-q1",type:"mc",lv:1,q:"Quale query è scritta nell'ordine giusto?",opts:["<code>SELECT titolo ORDER BY titolo FROM libri;</code>","<code>SELECT titolo FROM libri ORDER BY titolo;</code>","<code>FROM libri SELECT titolo;</code>"],a:1,why:"L'ordine è SELECT, FROM, poi le clausole facoltative come ORDER BY."},
+{id:"m1d-q2",type:"fill",lv:2,q:"Completa con le parole chiave giuste.",sql:"SELECT titolo\nFROM libri\n___ genere = 'Giallo'\n___ titolo;",a:[["where"],["order by"]],why:"Prima WHERE (filtra le righe), poi ORDER BY (ordina il risultato)."}
+]}
+]});
+
+/* ================= MODULO 2 ================= */
+MODULES.push({title:"Filtrare i dati",lessons:[
+{id:"m2-where",title:"WHERE e i confronti",tags:["DQL"],ex:[4,5,7],
+html:`
+<h2>L'idea</h2>
+<p><code>WHERE</code> è un filtro: per ogni riga controlla una <strong>condizione</strong> e tiene la riga solo se è vera.</p>
+<viz data-t="libri" data-c="anno_pubblicazione < 1940" data-cols="titolo,genere,anno_pubblicazione"></viz>
+<h2>La sintassi</h2>
+<sql>SELECT colonne
+FROM tabella
+WHERE colonna operatore valore;</sql>
+<ul class="keyword-list">
+<li><span>=</span><span>uguale a (un solo uguale, non ==)</span></li>
+<li><span>!=  oppure  &lt;&gt;</span><span>diverso da</span></li>
+<li><span>&lt;  &gt;</span><span>minore di, maggiore di (estremo escluso)</span></li>
+<li><span>&lt;=  &gt;=</span><span>minore o uguale, maggiore o uguale (estremo incluso)</span></li>
+</ul>
+<h2>Dall'italiano all'operatore</h2>
+<ul class="keyword-list">
+<li><span>prima del 1940</span><span><code>anno &lt; 1940</code> (1940 escluso)</span></li>
+<li><span>dal 1940 in poi</span><span><code>anno &gt;= 1940</code> (1940 incluso)</span></li>
+<li><span>più di / almeno</span><span><code>&gt;</code> / <code>&gt;=</code></span></li>
+<li><span>meno di / al massimo</span><span><code>&lt;</code> / <code>&lt;=</code></span></li>
+</ul>
+<try data-e="WHERE genere = 'Fantascienza'::testo sempre tra apici singoli">SELECT titolo, autore
+FROM libri
+WHERE genere = 'Fantascienza';</try>
+<div class="callout mistake"><strong>Testo senza apici</strong><code>WHERE genere = Fantasy</code> fa credere a MySQL che Fantasy sia il nome di una colonna.</div>
+`,
+quiz:[
+{id:"m2a-q1",type:"mc",lv:1,q:"«Libri con <strong>almeno</strong> 300 pagine»: quale condizione scegli?",opts:["<code>pagine &gt; 300</code>","<code>pagine &gt;= 300</code>","<code>pagine = 300</code>"],a:1,why:"«Almeno 300» comprende anche 300, quindi serve <code>&gt;=</code>."},
+{id:"m2a-q2",type:"query",lv:1,q:"Mostra titolo e pagine dei libri con più di 500 pagine.",sol:"SELECT titolo, pagine FROM libri WHERE pagine > 500;",ord:false,hints:["La condizione riguarda la colonna pagine.","«Più di» significa maggiore, estremo escluso."]},
+{id:"m2a-q3",type:"query",lv:2,q:"Mostra titolo e autore dei libri di genere Giallo.",sol:"SELECT titolo, autore FROM libri WHERE genere = 'Giallo';",ord:false,hints:["Un testo va scritto tra apici.","WHERE genere = '...'"]}
+]},
+
+{id:"m2-logici",title:"AND, OR, NOT e le parentesi",tags:["DQL"],ex:[5,13],
+html:`
+<h2>L'idea</h2>
+<p>Gli operatori logici combinano più condizioni nello stesso <code>WHERE</code>.</p>
+<ul class="keyword-list">
+<li><span>AND</span><span>la riga passa se <strong>tutte</strong> le condizioni sono vere.</span></li>
+<li><span>OR</span><span>la riga passa se <strong>almeno una</strong> condizione è vera.</span></li>
+<li><span>NOT</span><span>nega la condizione successiva.</span></li>
+</ul>
+<viz data-t="libri" data-c="genere = 'Giallo' AND pagine < 250" data-cols="titolo,genere,pagine"></viz>
+<h2>Le parentesi: precedenza tra AND e OR</h2>
+<p><code>AND</code> ha la precedenza su <code>OR</code>. Se mescoli i due operatori, usa sempre le parentesi tonde per raggruppare le alternative.</p>
+<try data-e="(genere = 'Giallo' OR genere = 'Classico')::prima scegli i due generi;AND anno_pubblicazione &lt; 1940::poi applica il filtro sull'anno a entrambi">SELECT titolo, genere, anno_pubblicazione
+FROM libri
+WHERE (genere = 'Giallo' OR genere = 'Classico') AND anno_pubblicazione < 1940;</try>
+<div class="callout mistake"><strong>OR abbreviato</strong><code>WHERE genere = 'Giallo' OR 'Classico'</code> è sbagliato. Ripeti sempre la colonna: <code>genere = 'Giallo' OR genere = 'Classico'</code>.</div>
+`,
+quiz:[
+{id:"m2b-q1",type:"mc",lv:2,q:"In <code>WHERE a = 1 OR b = 2 AND c = 3</code> quale parte viene valutata per prima?",opts:["<code>a = 1 OR b = 2</code>","<code>b = 2 AND c = 3</code>","Dipende dall'ordine in cui le scrivi"],a:1,why:"AND ha la precedenza su OR. Per cambiare l'ordine servono le parentesi."},
+{id:"m2b-q2",type:"query",lv:3,q:"Mostra titolo, genere e pagine dei libri Fantasy o Fantascienza che hanno meno di 300 pagine.",sol:"SELECT titolo, genere, pagine FROM libri WHERE (genere = 'Fantasy' OR genere = 'Fantascienza') AND pagine < 300;",ord:false,hints:["Metti tra parentesi i due generi alternativi.","WHERE (genere = ... OR genere = ...) AND pagine &lt; 300"]}
+]},
+
+{id:"m2-in-between",title:"IN, NOT IN e BETWEEN",tags:["DQL"],ex:[6,8,10,13],
+html:`
+<h2>L'idea</h2>
+<p>Scorciatoie pulite per elenchi di valori (<code>IN</code>) e intervalli (<code>BETWEEN</code>).</p>
+<sql>WHERE colonna IN (valore1, valore2)
+WHERE colonna NOT IN (valore1, valore2)
+WHERE colonna BETWEEN minimo AND massimo</sql>
+<ul class="keyword-list">
+<li><span>IN / NOT IN</span><span>controlla se il valore appartiene (o non appartiene) all'elenco tra parentesi.</span></li>
+<li><span>BETWEEN … AND</span><span>controlla se il valore è nell'intervallo, <strong>estremi inclusi</strong>.</span></li>
+</ul>
+<viz data-t="libri" data-c="anno_pubblicazione BETWEEN 1950 AND 1959" data-cols="titolo,anno_pubblicazione"></viz>
+<h2>Con le date</h2>
+<p>Le date si scrivono tra apici nel formato <code>'AAAA-MM-GG'</code>. Un intero anno va da <code>'2023-01-01'</code> a <code>'2023-12-31'</code>.</p>
+<try>SELECT nome, cognome, data_iscrizione
+FROM soci
+WHERE data_iscrizione BETWEEN '2023-01-01' AND '2023-12-31';</try>
+`,
+quiz:[
+{id:"m2c-q1",type:"mc",lv:1,q:"<code>pagine BETWEEN 100 AND 200</code> include i libri di esattamente 200 pagine?",opts:["Sì, gli estremi sono inclusi","No, solo i valori strettamente tra 100 e 200"],a:0,why:"BETWEEN include entrambi gli estremi."},
+{id:"m2c-q2",type:"fill",lv:2,q:"Mostra i libri pubblicati dal 1930 al 1939 compresi.",sql:"SELECT titolo\nFROM libri\nWHERE anno_pubblicazione ___ 1930 ___ 1939;",a:[["between"],["and"]],why:"BETWEEN minimo AND massimo, con estremi inclusi."},
+{id:"m2c-q3",type:"query",lv:2,q:"Mostra nome e cognome dei soci che abitano a Reggio Emilia o a Casalgrande.",sol:"SELECT nome, cognome FROM soci WHERE citta IN ('Reggio Emilia', 'Casalgrande');",ord:false,hints:["Una colonna, più valori possibili: usa IN.","La colonna si chiama <code>citta</code>."]}
+]},
+
+{id:"m2-like-null",title:"LIKE e i valori NULL",tags:["DQL"],ex:[9],
+html:`
+<h2>LIKE: cercare dentro il testo</h2>
+<p><code>LIKE</code> confronta un testo con un modello usando due caratteri jolly:</p>
+<ul class="keyword-list">
+<li><span>%</span><span>qualsiasi sequenza di caratteri (anche zero caratteri).</span></li>
+<li><span>_</span><span>esattamente un singolo carattere.</span></li>
+</ul>
+<try data-e="'Il %'::inizia con Il seguito da spazio">SELECT titolo
+FROM libri
+WHERE titolo LIKE 'Il %';</try>
+<h2>NULL: il dato mancante</h2>
+<p><code>NULL</code> indica l'assenza di valore (ad esempio un telefono non lasciato o una data di restituzione ancora mancante perché il libro è in prestito).</p>
+<ul class="keyword-list">
+<li><span>IS NULL</span><span>vera se il valore manca.</span></li>
+<li><span>IS NOT NULL</span><span>vera se il valore è presente.</span></li>
+</ul>
+<try data-e="telefono IS NULL::mai usare = NULL">SELECT nome, cognome, telefono
+FROM soci
+WHERE telefono IS NULL;</try>
+<div class="callout mistake"><strong>Errore comune</strong>Scrivere <code>WHERE data_restituzione = NULL</code> non restituisce mai nessuna riga. Usa sempre <code>IS NULL</code>.</div>
+`,
+quiz:[
+{id:"m2d-q1",type:"mc",lv:1,q:"Quale condizione trova i soci <strong>senza</strong> telefono registrato?",opts:["<code>telefono = NULL</code>","<code>telefono = ''</code>","<code>telefono IS NULL</code>"],a:2,why:"Un valore mancante si controlla solo con IS NULL."},
+{id:"m2d-q2",type:"query",lv:2,q:"Mostra nome e cognome dei soci che hanno il telefono registrato.",sol:"SELECT nome, cognome FROM soci WHERE telefono IS NOT NULL;",ord:false,hints:["Usa IS NOT NULL."]},
+{id:"m2d-q3",type:"query",lv:2,q:"Mostra i titoli che contengono la parola «nome» (in qualunque posizione).",sol:"SELECT titolo FROM libri WHERE titolo LIKE '%nome%';",ord:false,hints:["Servono jolly % sia prima che dopo la parola."]}
+]}
+]});
+
+/* ================= MODULO 3 ================= */
+MODULES.push({title:"Ordinare e limitare",lessons:[
+{id:"m3-order",title:"ORDER BY: mettere in ordine",tags:["DQL"],ex:[1,3,4,8,13],
+html:`
+<h2>L'idea</h2>
+<p><code>ORDER BY</code> ordina le righe del risultato secondo una o più colonne.</p>
+<viz data-k="order" data-t="libri" data-cols="titolo,genere,pagine" data-w="genere = 'Classico'" data-o="pagine DESC"></viz>
+<h2>La sintassi</h2>
+<ul class="keyword-list">
+<li><span>ASC</span><span>crescente (A→Z, 0→9, data più vecchia → recente). È il default.</span></li>
+<li><span>DESC</span><span>decrescente (Z→A, 9→0, data più recente → vecchia).</span></li>
+<li><span>virgola</span><span>più criteri: il secondo spareggia le righe uguali nel primo.</span></li>
+</ul>
+<try data-e="ORDER BY citta, cognome::prima per città, poi per cognome">SELECT citta, cognome, nome
+FROM soci
+ORDER BY citta, cognome;</try>
+<div class="callout mistake"><strong>DESC vale per una colonna sola</strong>In <code>ORDER BY genere, pagine DESC</code> solo <code>pagine</code> è decrescente.</div>
+`,
+quiz:[
+{id:"m3a-q1",type:"fill",lv:1,q:"Mostra i libri dal più recente al più vecchio.",sql:"SELECT titolo, anno_pubblicazione\nFROM libri\nORDER BY anno_pubblicazione ___;",a:[["desc"]],why:"Il più recente ha l'anno più grande: serve DESC."},
+{id:"m3a-q2",type:"query",lv:2,q:"Mostra città, cognome e nome dei soci, in ordine di città e, a parità di città, di cognome.",sol:"SELECT citta, cognome, nome FROM soci ORDER BY citta, cognome;",ord:true,hints:["ORDER BY citta, cognome"]}
+]},
+
+{id:"m3-distinct",title:"DISTINCT: togliere i duplicati",tags:["DQL"],ex:[2],
+html:`
+<h2>L'idea</h2>
+<p><code>DISTINCT</code> elimina le righe duplicate dal risultato, mostrando ogni valore una sola volta.</p>
+<viz data-k="distinct" data-t="libri" data-c="genere"></viz>
+<try data-e="SELECT DISTINCT citta::elenca ogni città una volta sola">SELECT DISTINCT citta
+FROM soci;</try>
+<div class="callout mistake"><strong>Posizione fissa</strong><code>DISTINCT</code> si scrive sempre subito dopo <code>SELECT</code>, mai in mezzo alle colonne.</div>
+`,
+quiz:[
+{id:"m3b-q1",type:"mc",lv:1,q:"<code>SELECT DISTINCT autore FROM libri;</code> restituisce…",opts:["tutti i libri, ordinati per autore","ogni autore una sola volta","solo gli autori con più libri"],a:1,why:"DISTINCT elimina le righe ripetute."},
+{id:"m3b-q2",type:"query",lv:1,q:"Mostra gli autori presenti in biblioteca, senza ripetizioni.",sol:"SELECT DISTINCT autore FROM libri;",ord:false,hints:["SELECT DISTINCT ..."]}
+]},
+
+{id:"m3-limit",title:"LIMIT: i primi N risultati",tags:["DQL"],ex:[12],
+html:`
+<h2>L'idea</h2>
+<p><code>LIMIT n</code> ferma il risultato dopo le prime <code>n</code> righe. Combinato con <code>ORDER BY</code> permette di trovare i primi N elementi di una classifica.</p>
+<try data-e="ORDER BY copie DESC::dal libro con più copie;LIMIT 3::tieni solo i primi tre">SELECT titolo, copie
+FROM libri
+ORDER BY copie DESC
+LIMIT 3;</try>
+<div class="callout mistake"><strong>LIMIT senza ORDER BY</strong>Taglia righe a caso. Per «i 3 più lunghi» serve prima <code>ORDER BY pagine DESC</code>.</div>
+`,
+quiz:[
+{id:"m3c-q1",type:"mc",lv:2,q:"Per mostrare i 5 libri con il maggior numero di pagine serve…",opts:["<code>ORDER BY pagine LIMIT 5</code>","<code>ORDER BY pagine DESC LIMIT 5</code>","<code>LIMIT 5 ORDER BY pagine DESC</code>"],a:1,why:"Prima si ordina in modo decrescente, poi LIMIT taglia le prime 5 righe."},
+{id:"m3c-q2",type:"query",lv:2,q:"Mostra titolo e anno dei 2 libri più antichi della biblioteca.",sol:"SELECT titolo, anno_pubblicazione FROM libri ORDER BY anno_pubblicazione ASC LIMIT 2;",ord:true,hints:["Il più antico ha l'anno più piccolo (ASC).","ORDER BY anno_pubblicazione LIMIT 2"]}
+]}
+]});
+
+/* ================= MODULO 4 ================= */
+MODULES.push({title:"Calcoli e funzioni",lessons:[
+{id:"m4-calcoli",title:"Calcoli e arrotondamenti",tags:["DQL"],ex:[11],
+html:`
+<h2>L'idea</h2>
+<p>Nel <code>SELECT</code> puoi eseguire operazioni aritmetiche (<code>+</code>, <code>-</code>, <code>*</code>, <code>/</code>) riga per riga e dare un nome al risultato con <code>AS</code>.</p>
+<try data-e="pagine / 10::divisione riga per riga;AS blocchi::alias della colonna">SELECT titolo, pagine, pagine / 10 AS blocchi
+FROM libri
+LIMIT 5;</try>
+<h2>Arrotondare i decimali</h2>
+<ul class="keyword-list">
+<li><span>ROUND(x)</span><span>arrotonda all'intero più vicino.</span></li>
+<li><span>ROUND(x, d)</span><span>arrotonda a <code>d</code> cifre decimali.</span></li>
+<li><span>CEIL(x)</span><span>arrotonda <strong>per eccesso</strong> all'intero successivo.</span></li>
+<li><span>FLOOR(x)</span><span>arrotonda <strong>per difetto</strong> all'intero precedente.</span></li>
+</ul>
+<try>SELECT ROUND(15.2), CEIL(15.2), FLOOR(15.2), ROUND(15.5);</try>
+<div class="callout mistake"><strong>Calcolo dentro la funzione</strong>Scrivi <code>ROUND(pagine / 25)</code>, non <code>ROUND(pagine) / 25</code>.</div>
+`,
+quiz:[
+{id:"m4a-q1",type:"mc",lv:1,q:"Quanto fa <code>CEIL(7.2)</code>?",opts:["7","8","7.2"],a:1,why:"CEIL arrotonda sempre per eccesso."},
+{id:"m4a-q2",type:"query",lv:2,q:"Esprimi le pagine in centinaia con un decimale: mostra titolo e il valore in una colonna <code>centinaia</code>.",sol:"SELECT titolo, ROUND(pagine / 100, 1) AS centinaia FROM libri;",ord:false,hints:["ROUND(pagine / 100, 1) AS centinaia"]},
+{id:"m4a-q3",type:"query",lv:3,q:"Leggendo 30 pagine all'ora, mostra titolo e le ore necessarie arrotondate per eccesso (colonna <code>ore</code>) dei libri Fantasy, dal più lungo da leggere.",sol:"SELECT titolo, CEIL(pagine / 30) AS ore FROM libri WHERE genere = 'Fantasy' ORDER BY ore DESC;",ord:true,hints:["Usa CEIL(pagine / 30) AS ore, filtra per Fantasy e ordina con ORDER BY ore DESC."]}
+]},
+
+{id:"m4-aggregate",title:"COUNT, SUM, AVG, MIN, MAX",tags:["DQL"],ex:[21],
+html:`
+<h2>L'idea</h2>
+<p>Le <strong>funzioni di aggregazione</strong> riassumono molte righe in un singolo valore.</p>
+<ul class="keyword-list">
+<li><span>COUNT(*)</span><span>conta tutte le righe.</span></li>
+<li><span>COUNT(colonna)</span><span>conta solo le righe in cui la colonna <strong>non è NULL</strong>.</span></li>
+<li><span>SUM(colonna)</span><span>somma i valori numerici.</span></li>
+<li><span>AVG(colonna)</span><span>calcola la media aritmetica.</span></li>
+<li><span>MIN / MAX(colonna)</span><span>trova il valore minimo / massimo.</span></li>
+</ul>
+<try data-e="MIN(anno_pubblicazione)::anno minimo;MAX(pagine)::pagine massime;AVG(pagine)::media pagine">SELECT MIN(anno_pubblicazione) AS piu_antico, MAX(pagine) AS piu_lungo, ROUND(AVG(pagine)) AS media_pagine
+FROM libri;</try>
+<p><code>WHERE</code> filtra sempre <strong>prima</strong> del calcolo:</p>
+<try>SELECT COUNT(*) AS libri_gialli
+FROM libri
+WHERE genere = 'Giallo';</try>
+<div class="callout mistake"><strong>Aggregazioni nel WHERE</strong><code>WHERE pagine &gt; AVG(pagine)</code> non è permesso in SQL perché la media si calcola dopo il filtro.</div>
+`,
+quiz:[
+{id:"m4b-q1",type:"mc",lv:2,q:"Ci sono 10 soci e 2 non hanno il telefono. Quanto vale <code>COUNT(telefono)</code>?",opts:["10","8","2"],a:1,why:"COUNT(colonna) ignora i valori NULL."},
+{id:"m4b-q2",type:"query",lv:1,q:"Mostra quanti libri Fantasy ci sono, in una colonna <code>totale</code>.",sol:"SELECT COUNT(*) AS totale FROM libri WHERE genere = 'Fantasy';",ord:false,hints:["SELECT COUNT(*) AS totale FROM libri WHERE ..."]},
+{id:"m4b-q3",type:"query",lv:2,q:"Mostra la media delle pagine dei libri di Fantascienza, arrotondata all'intero, in una colonna <code>media_pagine</code>.",sol:"SELECT ROUND(AVG(pagine)) AS media_pagine FROM libri WHERE genere = 'Fantascienza';",ord:false,hints:["Annida ROUND(AVG(pagine))."]}
+]},
+
+{id:"m4-group",title:"GROUP BY e HAVING",tags:["DQL"],
+html:`
+<div class="callout"><strong>Approfondimento utile</strong>Non serve per i 21 esercizi del PDF, ma completa il quadro delle aggregazioni.</div>
+<h2>L'idea</h2>
+<p><code>GROUP BY</code> divide le righe in gruppi (per esempio uno per genere) e applica la funzione a ciascun gruppo. <code>HAVING</code> filtra i gruppi dopo il calcolo.</p>
+<try>SELECT genere, COUNT(*) AS totale
+FROM libri
+GROUP BY genere
+HAVING COUNT(*) >= 3;</try>
+`,
+quiz:[
+{id:"m4c-q1",type:"mc",lv:2,q:"Per filtrare i gruppi in base al risultato di <code>COUNT(*)</code> usi…",opts:["WHERE","HAVING","ORDER BY"],a:1,why:"HAVING filtra i gruppi dopo GROUP BY."}
+]}
+]});
+
+/* ================= MODULO 5 ================= */
+MODULES.push({title:"Relazioni e più tabelle (JOIN)",lessons:[
+{id:"m5-relazioni",title:"Chiavi primarie, chiavi esterne e relazioni",tags:["DQL","DDL"],ex:[14,15,16,17],
+html:`
+<p class="lead">Le informazioni sono divise in più tabelle per evitare ripetizioni. Le chiavi sono i ponti che permettono di ricomporle.</p>
+
+<h2>Come sono collegate le tabelle della biblioteca</h2>
+<div class="er-grid">
+  <div class="er-box">
+    <div class="er-head">libri</div>
+    <div class="er-col"><span>id_libro</span><span class="badge-pk">PK</span></div>
+    <div class="er-col"><span>titolo</span><span>VARCHAR</span></div>
+    <div class="er-col"><span>autore</span><span>VARCHAR</span></div>
+    <div class="er-col"><span>genere</span><span>VARCHAR</span></div>
+    <div class="er-col"><span>anno_pubblicazione</span><span>INT</span></div>
+    <div class="er-col"><span>pagine</span><span>INT</span></div>
+    <div class="er-col"><span>copie</span><span>INT</span></div>
+  </div>
+  <div class="er-box">
+    <div class="er-head">prestiti</div>
+    <div class="er-col"><span>id_prestito</span><span class="badge-pk">PK</span></div>
+    <div class="er-col"><span>id_libro</span><span class="badge-fk">FK → libri</span></div>
+    <div class="er-col"><span>id_socio</span><span class="badge-fk">FK → soci</span></div>
+    <div class="er-col"><span>data_prestito</span><span>DATE</span></div>
+    <div class="er-col"><span>data_restituzione</span><span>DATE</span></div>
+  </div>
+  <div class="er-box">
+    <div class="er-head">soci</div>
+    <div class="er-col"><span>id_socio</span><span class="badge-pk">PK</span></div>
+    <div class="er-col"><span>nome</span><span>VARCHAR</span></div>
+    <div class="er-col"><span>cognome</span><span>VARCHAR</span></div>
+    <div class="er-col"><span>email</span><span>VARCHAR</span></div>
+    <div class="er-col"><span>citta</span><span>VARCHAR</span></div>
+    <div class="er-col"><span>telefono</span><span>VARCHAR</span></div>
+    <div class="er-col"><span>data_nascita</span><span>DATE</span></div>
+    <div class="er-col"><span>data_iscrizione</span><span>DATE</span></div>
+  </div>
+</div>
+
+<ul class="keyword-list">
+<li><span>PRIMARY KEY (PK)</span><span>identifica in modo unico ogni riga di una tabella (es. <code>id_libro</code>).</span></li>
+<li><span>FOREIGN KEY (FK)</span><span>è una colonna che contiene il valore della PK di un'altra tabella (es. <code>prestiti.id_libro</code> punta a <code>libri.id_libro</code>).</span></li>
+</ul>
+
+<h2>Quali tabelle servono per una query?</h2>
+<p>Guarda da dove provengono le colonne che ti servono (sia nel <code>SELECT</code> che nel <code>WHERE</code>):</p>
+<ul>
+<li>Servono solo titolo e autore? Basta <code>libri</code>.</li>
+<li>Servono i dati del prestito <strong>e</strong> il titolo del libro? Servono <code>prestiti</code> e <code>libri</code>.</li>
+<li>Servono il nome del socio <strong>e</strong> il titolo del libro preso in prestito? Servono tutte e tre: <code>prestiti</code> fa da ponte tra <code>soci</code> e <code>libri</code>!</li>
+</ul>
+`,
+quiz:[
+{id:"m5a-q1",type:"mc",lv:1,q:"Nella tabella <code>prestiti</code>, che ruolo ha la colonna <code>id_socio</code>?",opts:["Chiave primaria di prestiti","Chiave esterna (FOREIGN KEY) verso soci","Colonna calcolata"],a:1,why:"Collega ogni prestito al socio che lo ha effettuato, puntando a soci.id_socio."},
+{id:"m5a-q2",type:"mc",lv:2,q:"Vuoi mostrare cognome del socio e titolo del libro preso in prestito. Quali tabelle devi coinvolgere?",opts:["Solo soci e libri","prestiti, soci e libri","Solo prestiti"],a:1,why:"soci e libri non hanno colonne in comune: prestiti contiene sia id_socio sia id_libro e fa da collegamento."}
+]},
+
+{id:"m5-inner-join",title:"INNER JOIN: unire le tabelle",tags:["DQL"],ex:[14,15,16],
+html:`
+<h2>L'idea</h2>
+<p><code>INNER JOIN</code> affianca le righe di due tabelle quando la condizione dopo <code>ON</code> è vera (di solito quando la chiave esterna coincide con la chiave primaria).</p>
+<viz data-k="join"></viz>
+
+<h2>La sintassi</h2>
+<sql>SELECT t1.colonna, t2.colonna
+FROM tabella1 AS t1
+INNER JOIN tabella2 AS t2 ON t1.chiave = t2.chiave;</sql>
+<ul class="keyword-list">
+<li><span>INNER JOIN</span><span>collega la seconda tabella alla prima. Restituisce <strong>solo le righe che trovano corrispondenza</strong> in entrambe.</span></li>
+<li><span>ON</span><span>indica quali colonne devono coincidere (es. <code>prestiti.id_libro = libri.id_libro</code>).</span></li>
+<li><span>Alias (p, l, s)</span><span>abbreviazioni comode per non riscrivere ogni volta il nome intero della tabella.</span></li>
+</ul>
+
+<h2>Unire due o tre tabelle nella biblioteca</h2>
+<try data-e="FROM prestiti p::partiamo dai prestiti (alias p);INNER JOIN libri l ON p.id_libro = l.id_libro::agganciamo il libro;INNER JOIN soci s ON p.id_socio = s.id_socio::agganciamo il socio">SELECT p.id_prestito, s.nome, s.cognome, l.titolo, p.data_prestito
+FROM prestiti p
+INNER JOIN libri l ON p.id_libro = l.id_libro
+INNER JOIN soci s ON p.id_socio = s.id_socio;</try>
+
+<div class="callout mistake"><strong>Colonna ambigua</strong>Se due tabelle hanno una colonna con lo stesso nome (come <code>id_libro</code> in <code>prestiti</code> e in <code>libri</code>), devi sempre scrivere <code>p.id_libro</code> oppure <code>l.id_libro</code>.</div>
+<div class="callout mistake"><strong>Dimenticare ON</strong>Un JOIN senza <code>ON</code> abbina ogni riga della prima tabella con tutte le righe della seconda (prodotto cartesiano), moltiplicando i risultati!</div>
+`,
+quiz:[
+{id:"m5b-q1",type:"fill",lv:1,q:"Completa la JOIN tra prestiti e libri.",sql:"SELECT p.data_prestito, l.titolo\nFROM prestiti p\n___ libri l ___ p.id_libro = l.id_libro;",a:[["inner join","join"],["on"]],why:"INNER JOIN collega la tabella e ON specifica la condizione di uguaglianza tra chiavi."},
+{id:"m5b-q2",type:"query",lv:2,q:"Mostra <code>titolo</code> del libro e <code>data_prestito</code> per tutti i prestiti non ancora restituiti.",sol:"SELECT l.titolo, p.data_prestito FROM prestiti p INNER JOIN libri l ON p.id_libro = l.id_libro WHERE p.data_restituzione IS NULL;",ord:false,hints:["Collega prestiti e libri su id_libro.","Non ancora restituiti significa WHERE p.data_restituzione IS NULL."]},
+{id:"m5b-q3",type:"query",lv:3,q:"Mostra nome e cognome del socio insieme al titolo dei libri di genere 'Fantascienza' che ha preso in prestito.",sol:"SELECT s.nome, s.cognome, l.titolo FROM prestiti p INNER JOIN soci s ON p.id_socio = s.id_socio INNER JOIN libri l ON p.id_libro = l.id_libro WHERE l.genere = 'Fantascienza';",ord:false,hints:["Servono tutte e 3 le tabelle: prestiti, soci e libri.","Fai due INNER JOIN partendo da prestiti, poi filtra con WHERE l.genere = 'Fantascienza'."]}
+]},
+
+{id:"m5-left-join",title:"LEFT JOIN: includere chi non ha corrispondenze",tags:["DQL"],ex:[17],
+html:`
+<h2>L'idea</h2>
+<p><code>INNER JOIN</code> scarta le righe che non hanno abbinamenti: se un socio non ha mai preso libri in prestito, non compare. <code>LEFT JOIN</code> invece <strong>mantiene tutte le righe della tabella di sinistra</strong> (quella dopo <code>FROM</code>), mettendo <code>NULL</code> nelle colonne di destra quando non c'è corrispondenza.</p>
+
+<h2>La sintassi</h2>
+<sql>SELECT s.nome, s.cognome, p.id_prestito
+FROM soci s
+LEFT JOIN prestiti p ON s.id_socio = p.id_socio;</sql>
+
+<h2>Il trucco per trovare «chi non ha mai…»</h2>
+<p>Se fai un <code>LEFT JOIN</code> tra <code>soci</code> e <code>prestiti</code>, i soci che non hanno mai fatto prestiti avranno <code>p.id_prestito</code> uguale a <code>NULL</code>. Filtrando con <code>WHERE p.id_prestito IS NULL</code> li trovi subito!</p>
+<try data-e="FROM soci s::tabella di sinistra: teniamo TUTTI i soci;LEFT JOIN prestiti p::proviamo ad abbinare i prestiti;WHERE p.id_prestito IS NULL::teniamo solo chi non ha trovato alcun prestito">SELECT s.nome, s.cognome, s.citta
+FROM soci s
+LEFT JOIN prestiti p ON s.id_socio = p.id_socio
+WHERE p.id_prestito IS NULL;</try>
+
+<div class="callout why"><strong>Perché funziona</strong>Con <code>INNER JOIN</code> quei soci sarebbero scomparsi prima ancora di arrivare al <code>WHERE</code>. Con <code>LEFT JOIN</code> sopravvivono con campi <code>NULL</code> a destra, e <code>IS NULL</code> li isola.</div>
+`,
+quiz:[
+{id:"m5c-q1",type:"mc",lv:2,q:"Vuoi l'elenco di <strong>tutti</strong> i libri della biblioteca, mostrando anche quelli che non sono mai stati prestati. Che JOIN usi?",opts:["<code>FROM libri INNER JOIN prestiti</code>","<code>FROM libri LEFT JOIN prestiti</code>","<code>FROM prestiti LEFT JOIN libri</code>"],a:1,why:"Mettendo libri a sinistra con LEFT JOIN, tutti i libri restano nel risultato anche se non hanno righe in prestiti."},
+{id:"m5c-q2",type:"query",lv:3,q:"Mostra titolo e autore dei libri che non sono <strong>mai</strong> stati presi in prestito.",sol:"SELECT l.titolo, l.autore FROM libri l LEFT JOIN prestiti p ON l.id_libro = p.id_libro WHERE p.id_prestito IS NULL;",ord:false,hints:["Parti da libri l con LEFT JOIN prestiti p.","Filtra le righe senza prestito con WHERE p.id_prestito IS NULL."]}
+]}
+]});
+
+/* ================= MODULO 6 ================= */
+MODULES.push({title:"Creare strutture (DDL)",lessons:[
+{id:"m6-create-table",title:"CREATE DATABASE e CREATE TABLE",tags:["DDL"],ex:[18],
+html:`
+<p class="lead">Finora abbiamo letto dati esistenti. Con i comandi DDL (Data Definition Language) progettiamo le tabelle da zero.</p>
+
+<h2>La differenza tra struttura e contenuto</h2>
+<p>La <strong>struttura</strong> (schema) definisce il nome della tabella, le sue colonne e i tipi di dato ammessi. Il <strong>contenuto</strong> sono le righe inserite dentro. <code>CREATE TABLE</code> crea una tabella vuota (0 righe).</p>
+
+<h2>La sintassi</h2>
+<sql>CREATE DATABASE IF NOT EXISTS nome_db;
+USE nome_db;
+
+CREATE TABLE nome_tabella (
+  colonna1 TIPO vincoli,
+  colonna2 TIPO vincoli
+);</sql>
+
+<h2>I tipi di dato più usati</h2>
+<ul class="keyword-list">
+<li><span>INT</span><span>numeri interi (es. <code>id_libro</code>, <code>pagine</code>, <code>copie</code>).</span></li>
+<li><span>VARCHAR(n)</span><span>testo di lunghezza variabile fino a <code>n</code> caratteri (es. <code>VARCHAR(100)</code>).</span></li>
+<li><span>DATE</span><span>data nel formato <code>'AAAA-MM-GG'</code>.</span></li>
+<li><span>DECIMAL(p, s)</span><span>numeri decimali esatti con <code>p</code> cifre totali e <code>s</code> dopo la virgola (es. <code>DECIMAL(6,2)</code> per i prezzi).</span></li>
+</ul>
+
+<h2>Ispezionare la struttura: SHOW TABLES e DESCRIBE</h2>
+<p>Nel box qui sotto puoi eseguire davvero <code>CREATE TABLE</code>, <code>DESCRIBE</code> e <code>SHOW TABLES</code>!</p>
+<try data-mode="stmt" data-e="CREATE TABLE recensioni::crea una nuova tabella;DESCRIBE recensioni::mostra colonne, tipi e vincoli">DESCRIBE libri;</try>
+`,
+quiz:[
+{id:"m6a-q1",type:"mc",lv:1,q:"Quale tipo di dato è più adatto per memorizzare il prezzo di un libro (es. 18.50)?",opts:["INT","DATE","DECIMAL(6,2)","VARCHAR(10)"],a:2,why:"DECIMAL(6,2) memorizza numeri con cifre decimali esatte."},
+{id:"m6a-q2",type:"mc",lv:1,q:"Quale comando mostra l'elenco delle colonne, i tipi e le chiavi di una tabella?",opts:["SELECT * FROM tabella;","DESCRIBE tabella;","SHOW DATA tabella;"],a:1,why:"DESCRIBE (o DESC) mostra la struttura della tabella."}
+]},
+
+{id:"m6-vincoli",title:"Vincoli: PK, AUTO_INCREMENT, NOT NULL, UNIQUE, DEFAULT, CHECK",tags:["DDL"],ex:[18],
+html:`
+<h2>L'idea</h2>
+<p>I <strong>vincoli</strong> (constraints) sono regole che impediscono l'inserimento di dati errati o incoerenti nel database.</p>
+
+<h2>I vincoli principali</h2>
+<ul class="keyword-list">
+<li><span>PRIMARY KEY</span><span>identifica univocamente ogni riga (implica automaticamente NOT NULL e unicità).</span></li>
+<li><span>AUTO_INCREMENT</span><span>assegna automaticamente un numero progressivo (1, 2, 3…) alla chiave primaria quando inserisci una nuova riga.</span></li>
+<li><span>NOT NULL</span><span>vieta di lasciare la colonna vuota (<code>NULL</code>).</span></li>
+<li><span>UNIQUE</span><span>vieta duplicati in quella colonna (es. due soci con la stessa email).</span></li>
+<li><span>DEFAULT val</span><span>imposta un valore predefinito se non viene specificato durante l'inserimento.</span></li>
+<li><span>CHECK (cond)</span><span>impone che il valore rispetti una condizione (es. <code>CHECK (pagine &gt; 0)</code>).</span></li>
+<li><span>FOREIGN KEY</span><span>collega la colonna alla chiave primaria di un'altra tabella: <code>FOREIGN KEY (col) REFERENCES altra_tabella(col_pk)</code>.</span></li>
+</ul>
+
+<h2>Un esempio completo</h2>
+<sql>CREATE TABLE prenotazioni (
+  id_prenotazione INT PRIMARY KEY AUTO_INCREMENT,
+  id_libro INT NOT NULL,
+  id_socio INT NOT NULL,
+  data_prenotazione DATE NOT NULL,
+  stato VARCHAR(20) DEFAULT 'attiva',
+  giorni_validita INT DEFAULT 7 CHECK (giorni_validita > 0),
+  FOREIGN KEY (id_libro) REFERENCES libri(id_libro),
+  FOREIGN KEY (id_socio) REFERENCES soci(id_socio)
+);</sql>
+<p>Prova a creare la tabella <code>prenotazioni</code> nel box interattivo qui sotto e poi ispezionala con <code>DESCRIBE prenotazioni;</code> (esegui un'istruzione alla volta).</p>
+<try data-mode="stmt">CREATE TABLE prenotazioni (
+  id_prenotazione INT PRIMARY KEY AUTO_INCREMENT,
+  id_libro INT NOT NULL,
+  id_socio INT NOT NULL,
+  data_prenotazione DATE NOT NULL,
+  stato VARCHAR(20) DEFAULT 'attiva',
+  FOREIGN KEY (id_libro) REFERENCES libri(id_libro)
+);</try>
+
+<div class="callout mistake"><strong>Virgola dopo l'ultima riga</strong>Dentro le parentesi di <code>CREATE TABLE</code>, l'ultima definizione prima di <code>);</code> non deve avere la virgola finale!</div>
+`,
+quiz:[
+{id:"m6b-q1",type:"mc",lv:1,q:"Quale vincolo fa sì che MySQL generi da solo 1, 2, 3… per la chiave primaria?",opts:["UNIQUE","DEFAULT 1","AUTO_INCREMENT","CHECK"],a:2,why:"AUTO_INCREMENT incrementa automaticamente l'identificativo intero ad ogni INSERT."},
+{id:"m6b-q2",type:"fill",lv:2,q:"Completa la definizione della colonna email obbligatoria e senza duplicati.",sql:"CREATE TABLE iscritti (\n  id INT PRIMARY KEY AUTO_INCREMENT,\n  email VARCHAR(100) ___ ___\n);",a:[["not null"],["unique"]],why:"NOT NULL rende obbligatorio il campo e UNIQUE impedisce indirizzi ripetuti."}
+]}
+]});
+
+/* ================= MODULO 7 ================= */
+MODULES.push({title:"Modificare i dati (DML)",lessons:[
+{id:"m7-insert",title:"INSERT INTO: inserire nuove righe",tags:["DML"],ex:[19],
+html:`
+<h2>L'idea</h2>
+<p><code>INSERT INTO</code> aggiunge una o più righe in una tabella.</p>
+<viz data-k="dml" data-op="insert"></viz>
+
+<h2>La sintassi</h2>
+<sql>-- Inserire una riga
+INSERT INTO tabella (col1, col2, col3)
+VALUES (val1, val2, val3);
+
+-- Inserire più righe in un solo comando
+INSERT INTO tabella (col1, col2)
+VALUES
+  (val1a, val2a),
+  (val1b, val2b);</sql>
+
+<h2>Regole importanti</h2>
+<ul>
+<li>Se una colonna è <code>AUTO_INCREMENT</code> (come <code>id_libro</code>), <strong>puoi ometterla</strong> dall'elenco delle colonne: ci pensa MySQL.</li>
+<li>L'ordine dei valori dentro <code>VALUES (...)</code> deve corrispondere esattamente all'ordine delle colonne elencate.</li>
+<li>Testi e date vanno tra apici singoli <code>'...'</code>; i numeri senza apici.</li>
+</ul>
+
+<try data-mode="stmt" data-e="INSERT INTO soci::tabella di destinazione;(nome, cognome, email, citta)::colonne valorizzate (id_socio è AUTO_INCREMENT);VALUES (...)::valori nello stesso ordine">INSERT INTO soci (nome, cognome, email, citta, data_iscrizione)
+VALUES ('Marco', 'Neri', 'marco.neri@mail.it', 'Scandiano', '2026-12-14');</try>
+`,
+quiz:[
+{id:"m7a-q1",type:"mc",lv:1,q:"Se <code>id_socio</code> è <code>AUTO_INCREMENT</code>, come conviene scrivere l'INSERT?",opts:["Omettendo <code>id_socio</code> dall'elenco delle colonne","Mettendo <code>id_socio = 'auto'</code>","Non si può usare INSERT"],a:0,why:"Omettendo la colonna AUTO_INCREMENT, MySQL assegna automaticamente il primo numero libero."},
+{id:"m7a-q2",type:"fill",lv:2,q:"Completa l'inserimento di due generi o libri.",sql:"___ ___ libri (titolo, autore, pagine)\n___ ('Solaris', 'Stanislaw Lem', 240);",a:[["insert into"],["values"]],why:"La sintassi è INSERT INTO tabella (colonne) VALUES (valori)."}
+]},
+
+{id:"m7-update-delete",title:"UPDATE, DELETE e Safe Updates",tags:["DML"],ex:[20,21],
+html:`
+<h2>UPDATE: modificare righe esistenti</h2>
+<sql>UPDATE tabella
+SET colonna1 = nuovo_valore, colonna2 = altro_valore
+WHERE condizione;</sql>
+<viz data-k="dml" data-op="update"></viz>
+
+<h2>DELETE: eliminare righe</h2>
+<sql>DELETE FROM tabella
+WHERE condizione;</sql>
+<viz data-k="dml" data-op="delete"></viz>
+
+<div class="callout mistake"><strong>IL PERICOLO DI DIMENTICARE WHERE</strong>Se esegui <code>UPDATE libri SET copie = 0;</code> senza <code>WHERE</code>, azzeri le copie di <strong>tutti i libri</strong>! Se esegui <code>DELETE FROM soci;</code> senza <code>WHERE</code>, svuoti <strong>l'intera tabella</strong>!</div>
+
+<h2>MySQL Workbench e SQL_SAFE_UPDATES</h2>
+<p>Per proteggerti dagli errori, MySQL Workbench attiva di default la modalità <strong>Safe Updates</strong> (Errore 1175): blocca <code>UPDATE</code> e <code>DELETE</code> se nella clausola <code>WHERE</code> non usi una colonna chiave (es. <code>id_socio = 4</code>).</p>
+<p>Quando un esercizio ti chiede di aggiornare o cancellare in base a un'altra colonna (es. <code>WHERE citta = 'Rubiera'</code> o <code>WHERE data_restituzione IS NOT NULL</code>), in Workbench devi prima disattivare temporaneamente il blocco:</p>
+<sql>SET SQL_SAFE_UPDATES = 0;
+UPDATE libri SET copie = copie + 1 WHERE genere = 'Giallo';
+SET SQL_SAFE_UPDATES = 1;</sql>
+
+<try data-mode="stmt">UPDATE libri SET copie = copie + 1 WHERE id_libro = 5;</try>
+`,
+quiz:[
+{id:"m7b-q1",type:"mc",lv:1,q:"Cosa succede se esegui <code>DELETE FROM prestiti;</code> senza clausola WHERE (con Safe Updates disattivato)?",opts:["Dà errore di sintassi","Cancella solo l'ultima riga","Cancella tutte le righe della tabella prestiti"],a:2,why:"Senza WHERE, DELETE rimuove ogni riga della tabella."},
+{id:"m7b-q2",type:"mc",lv:2,q:"In MySQL Workbench ottieni l'errore 1175 (Safe Update Mode) mentre esegui <code>DELETE FROM soci WHERE citta = 'Modena';</code>. Come risolvi?",opts:["Aggiungi <code>LIMIT 1</code>","Esegui <code>SET SQL_SAFE_UPDATES = 0;</code> prima dell'istruzione","Usi DROP TABLE"],a:1,why:"Safe Updates richiede una chiave primaria nel WHERE; disattivandolo temporaneamente con SET SQL_SAFE_UPDATES = 0 puoi filtrare su qualsiasi colonna."}
+]}
+]});
+
+/* ================= MODULO 8 ================= */
+MODULES.push({title:"Strategia di risoluzione",lessons:[
+{id:"m8-metodo",title:"Come tradurre un esercizio dall'italiano a SQL",tags:["Metodo"],ex:["tutti"],
+html:`
+<p class="lead">Davanti a una consegna in italiano, non partire mai scrivendo <code>SELECT ...</code> di getto. Segui sempre questi 6 passaggi ordinati.</p>
+
+<h2>Il metodo in 6 passi</h2>
+<ol>
+<li><strong>Individua le tabelle (FROM / JOIN):</strong> quali entità sono nominate? Se servono colonne di tabelle diverse (es. titolo del libro e nome del socio), serve una <code>JOIN</code> tramite la tabella ponte (<code>prestiti</code>).</li>
+<li><strong>Individua i filtri sulle righe (WHERE):</strong> cerca parole come <em>«che hanno»</em>, <em>«pubblicati prima del»</em>, <em>«non ancora restituiti»</em>, <em>«di genere»</em>. Traducile in operatori (<code>=</code>, <code>&lt;</code>, <code>IN</code>, <code>BETWEEN</code>, <code>LIKE</code>, <code>IS NULL</code>).</li>
+<li><strong>Individua le colonne richieste e i calcoli (SELECT / AS):</strong> elenca esattamente le colonne richieste nell'ordine del testo. Se serve un calcolo o un conteggio, usa <code>ROUND</code>, <code>CEIL</code>, <code>COUNT</code>… e assegna l'alias richiesto con <code>AS</code>.</li>
+<li><strong>Elimina eventuali duplicati (DISTINCT):</strong> se il testo dice <em>«senza ripetizioni»</em> o <em>«l'elenco dei generi»</em>, aggiungi <code>DISTINCT</code> dopo <code>SELECT</code>.</li>
+<li><strong>Individua l'ordinamento (ORDER BY):</strong> cerca <em>«in ordine alfabetico»</em> (<code>ASC</code>), <em>«dal più recente / dal più lungo»</em> (<code>DESC</code>).</li>
+<li><strong>Individua eventuali limiti (LIMIT):</strong> cerca <em>«i primi 3»</em>, <em>«il più antico»</em> (<code>ORDER BY ... LIMIT 1</code>).</li>
+</ol>
+
+<h2>Esempio guidato completo</h2>
+<div class="card">
+  <p><strong>Consegna:</strong> <em>«Mostra titolo, genere e ore di lettura (considerando 40 pagine l'ora, arrotondate per eccesso, in una colonna chiamata <code>ore_lettura</code>) dei libri Gialli o Classici pubblicati dal 1950 in poi, ordinati dal più lungo al più corto.»</em></p>
+  <ul class="keyword-list">
+    <li><span>1. Tabelle</span><span>Solo dati sui libri → <code>FROM libri</code></span></li>
+    <li><span>2. Filtri</span><span>Due generi alternativi + anno incluso → <code>WHERE (genere = 'Giallo' OR genere = 'Classico') AND anno_pubblicazione &gt;= 1950</code></span></li>
+    <li><span>3. Colonne</span><span><code>SELECT titolo, genere, CEIL(pagine / 40) AS ore_lettura</code></span></li>
+    <li><span>5. Ordine</span><span>Dal più lungo al più corto → <code>ORDER BY pagine DESC</code></span></li>
+  </ul>
+</div>
+<try>SELECT titolo, genere, CEIL(pagine / 40) AS ore_lettura
+FROM libri
+WHERE (genere = 'Giallo' OR genere = 'Classico') AND anno_pubblicazione >= 1950
+ORDER BY pagine DESC;</try>
+
+<div class="callout tip"><strong>Sei pronto per la prova finale!</strong>Passa ora alla sezione <strong>Esercitazione finale</strong> nel menu a sinistra per affrontare tutti i 21 esercizi del PDF.</div>
+`,
+quiz:[
+{id:"m8-q1",type:"query",lv:3,q:"Metti in pratica i 6 passi: mostra cognome e nome dei soci di <code>Scandiano</code> o <code>Rubiera</code> iscritti dal 2023 in poi, in ordine alfabetico di cognome.",sol:"SELECT cognome, nome FROM soci WHERE citta IN ('Scandiano', 'Rubiera') AND data_iscrizione >= '2023-01-01' ORDER BY cognome ASC;",ord:true,hints:["1. Tabella: soci. 2. Filtri: citta IN (...) AND data_iscrizione >= '2023-01-01'.","3. Colonne nell'ordine: cognome, nome. 5. Ordine: ORDER BY cognome."]}
+]}
+]});
+
+/* ============================================================================
+   3. I 21 ESERCIZI DEL PDF (PROVA FINALE)
+============================================================================ */
+const FINAL_EX=[
+  {n:1,part:"Parte 1 · Interrogazioni (DQL)",title:"Elenco completo dei libri",
+   text:"Visualizza titolo, autore e genere di tutti i libri presenti in biblioteca, ordinati alfabeticamente per titolo.",
+   sol:"SELECT titolo, autore, genere FROM libri ORDER BY titolo ASC;",ord:true,
+   hints:["Ti servono tre colonne dalla tabella <code>libri</code>, nell'ordine indicato.","Usa <code>ORDER BY titolo</code> (l'ordine alfabetico crescente è <code>ASC</code>)."]},
+  {n:2,part:"Parte 1 · Interrogazioni (DQL)",title:"Generi letterari senza duplicati",
+   text:"Visualizza l'elenco dei generi letterari presenti in biblioteca, senza ripetizioni.",
+   sol:"SELECT DISTINCT genere FROM libri;",ord:false,
+   hints:["La colonna è <code>genere</code> nella tabella <code>libri</code>.","Per eliminare i duplicati usa la parola chiave <code>DISTINCT</code> subito dopo <code>SELECT</code>."]},
+  {n:3,part:"Parte 1 · Interrogazioni (DQL)",title:"Anagrafica dei soci ordinata",
+   text:"Visualizza cognome, nome, email e città di tutti i soci, ordinati per cognome e, a parità di cognome, per nome.",
+   sol:"SELECT cognome, nome, email, citta FROM soci ORDER BY cognome ASC, nome ASC;",ord:true,
+   hints:["Attenzione all'ordine delle colonne: prima <code>cognome</code>, poi <code>nome</code>, <code>email</code>, <code>citta</code>.","Per ordinare su due criteri separali con una virgola: <code>ORDER BY cognome, nome</code>."]},
+  {n:4,part:"Parte 1 · Interrogazioni (DQL)",title:"Libri voluminosi",
+   text:"Visualizza titolo, autore e numero di pagine dei libri che hanno più di 300 pagine, ordinati dal più lungo al più corto.",
+   sol:"SELECT titolo, autore, pagine FROM libri WHERE pagine > 300 ORDER BY pagine DESC;",ord:true,
+   hints:["«Più di 300» esclude 300: usa <code>pagine &gt; 300</code>.","«Dal più lungo al più corto» richiede l'ordinamento decrescente: <code>ORDER BY pagine DESC</code>."]},
+  {n:5,part:"Parte 1 · Interrogazioni (DQL)",title:"Classici recenti",
+   text:"Visualizza titolo e anno di pubblicazione dei libri di genere 'Classico' pubblicati dal 1950 in poi.",
+   sol:"SELECT titolo, anno_pubblicazione FROM libri WHERE genere = 'Classico' AND anno_pubblicazione >= 1950;",ord:false,
+   hints:["Servono due condizioni vere contemporaneamente: usa <code>AND</code>.","«Dal 1950 in poi» comprende anche il 1950: <code>anno_pubblicazione &gt;= 1950</code>."]},
+  {n:6,part:"Parte 1 · Interrogazioni (DQL)",title:"Soci di specifiche città",
+   text:"Visualizza nome, cognome e città dei soci che risiedono a 'Scandiano', 'Correggio' o 'Rubiera'.",
+   sol:"SELECT nome, cognome, citta FROM soci WHERE citta IN ('Scandiano', 'Correggio', 'Rubiera');",ord:false,
+   hints:["Puoi usare <code>citta IN ('Scandiano', 'Correggio', 'Rubiera')</code> oppure tre condizioni legate da <code>OR</code>."]},
+  {n:7,part:"Parte 1 · Interrogazioni (DQL)",title:"Libri con poche copie",
+   text:"Visualizza titolo, genere e copie dei libri con al massimo 2 copie disponibili (escludendo quelli con 0 copie, se presenti, o considerando copie <= 2).",
+   sol:"SELECT titolo, genere, copie FROM libri WHERE copie <= 2;",ord:false,
+   hints:["«Al massimo 2» significa minore o uguale a 2: <code>copie &lt;= 2</code>."]},
+  {n:8,part:"Parte 1 · Interrogazioni (DQL)",title:"Libri pubblicati negli anni '50",
+   text:"Visualizza titolo, autore e anno di pubblicazione dei libri pubblicati tra il 1950 e il 1959 (estremi inclusi), ordinati per anno.",
+   sol:"SELECT titolo, autore, anno_pubblicazione FROM libri WHERE anno_pubblicazione BETWEEN 1950 AND 1959 ORDER BY anno_pubblicazione ASC;",ord:true,
+   hints:["Per un intervallo con estremi inclusi usa <code>BETWEEN 1950 AND 1959</code>.","Aggiungi <code>ORDER BY anno_pubblicazione</code> alla fine."]},
+  {n:9,part:"Parte 1 · Interrogazioni (DQL)",title:"Prestiti ancora in corso",
+   text:"Visualizza id_prestito, id_libro, id_socio e data_prestito dei prestiti non ancora restituiti.",
+   sol:"SELECT id_prestito, id_libro, id_socio, data_prestito FROM prestiti WHERE data_restituzione IS NULL;",ord:false,
+   hints:["Un prestito non ancora restituito ha <code>data_restituzione</code> vuota.","In SQL si verifica con <code>WHERE data_restituzione IS NULL</code> (mai con <code>= NULL</code>)."]},
+  {n:10,part:"Parte 1 · Interrogazioni (DQL)",title:"Esclusione di generi",
+   text:"Visualizza titolo, autore e genere dei libri che non appartengono né al genere 'Giallo' né al genere 'Fantasy'.",
+   sol:"SELECT titolo, autore, genere FROM libri WHERE genere NOT IN ('Giallo', 'Fantasy');",ord:false,
+   hints:["Usa <code>genere NOT IN ('Giallo', 'Fantasy')</code> (oppure <code>genere != 'Giallo' AND genere != 'Fantasy'</code>)."]},
+  {n:11,part:"Parte 1 · Interrogazioni (DQL)",title:"Stima dei giorni di lettura",
+   text:"Visualizza titolo, pagine e una colonna calcolata chiamata <code>giorni_lettura</code> ottenuta dividendo le pagine per 25 e arrotondando il risultato all'intero più vicino.",
+   sol:"SELECT titolo, pagine, ROUND(pagine / 25) AS giorni_lettura FROM libri;",ord:false,
+   hints:["La divisione è <code>pagine / 25</code>. Per arrotondare all'intero più vicino usa <code>ROUND(...)</code>.","Assegna il nome richiesto alla colonna con <code>AS giorni_lettura</code>."]},
+  {n:12,part:"Parte 1 · Interrogazioni (DQL)",title:"I 3 libri più lunghi",
+   text:"Visualizza titolo, autore e pagine dei 3 libri con il maggior numero di pagine.",
+   sol:"SELECT titolo, autore, pagine FROM libri ORDER BY pagine DESC LIMIT 3;",ord:true,
+   hints:["Prima ordina dal più lungo al più corto con <code>ORDER BY pagine DESC</code>.","Poi taglia il risultato alle prime 3 righe con <code>LIMIT 3</code>."]},
+  {n:13,part:"Parte 1 · Interrogazioni (DQL)",title:"Condizioni combinate con parentesi",
+   text:"Visualizza titolo, genere, anno_pubblicazione e pagine dei libri di genere 'Fantascienza' o 'Fantasy' che hanno più di 300 pagine, ordinati per titolo.",
+   sol:"SELECT titolo, genere, anno_pubblicazione, pagine FROM libri WHERE (genere = 'Fantascienza' OR genere = 'Fantasy') AND pagine > 300 ORDER BY titolo ASC;",ord:true,
+   hints:["Poiché <code>AND</code> ha la precedenza su <code>OR</code>, racchiudi i due generi tra parentesi: <code>(genere = 'Fantascienza' OR genere = 'Fantasy')</code>.","Aggiungi <code>AND pagine &gt; 300</code> e <code>ORDER BY titolo</code>."]},
+  {n:14,part:"Parte 1 · Interrogazioni (DQL)",title:"Prestiti con titolo del libro",
+   text:"Visualizza id_prestito, titolo del libro e data_prestito per tutti i prestiti registrati.",
+   sol:"SELECT p.id_prestito, l.titolo, p.data_prestito FROM prestiti p INNER JOIN libri l ON p.id_libro = l.id_libro;",ord:false,
+   hints:["Servono le tabelle <code>prestiti</code> e <code>libri</code>.","Collegale con <code>INNER JOIN libri l ON p.id_libro = l.id_libro</code>."]},
+  {n:15,part:"Parte 1 · Interrogazioni (DQL)",title:"Prestiti con dati del socio",
+   text:"Visualizza nome e cognome del socio, data_prestito e data_restituzione per tutti i prestiti.",
+   sol:"SELECT s.nome, s.cognome, p.data_prestito, p.data_restituzione FROM prestiti p INNER JOIN soci s ON p.id_socio = s.id_socio;",ord:false,
+   hints:["Servono le tabelle <code>prestiti</code> e <code>soci</code>.","Collegale sulla chiave esterna <code>id_socio</code>: <code>ON p.id_socio = s.id_socio</code>."]},
+  {n:16,part:"Parte 1 · Interrogazioni (DQL)",title:"Dettaglio completo dei prestiti in corso",
+   text:"Visualizza nome e cognome del socio, titolo del libro e data_prestito per i prestiti non ancora restituiti.",
+   sol:"SELECT s.nome, s.cognome, l.titolo, p.data_prestito FROM prestiti p INNER JOIN soci s ON p.id_socio = s.id_socio INNER JOIN libri l ON p.id_libro = l.id_libro WHERE p.data_restituzione IS NULL;",ord:false,
+   hints:["Servono tutte e tre le tabelle: parti da <code>prestiti</code> e collega sia <code>soci</code> sia <code>libri</code>.","Filtra i prestiti in corso con <code>WHERE p.data_restituzione IS NULL</code>."]},
+  {n:17,part:"Parte 1 · Interrogazioni (DQL)",title:"Soci che non hanno mai effettuato prestiti",
+   text:"Visualizza nome, cognome ed email dei soci che non risultano in nessun prestito.",
+   sol:"SELECT s.nome, s.cognome, s.email FROM soci s LEFT JOIN prestiti p ON s.id_socio = p.id_socio WHERE p.id_prestito IS NULL;",ord:false,
+   hints:["Usa <code>FROM soci s LEFT JOIN prestiti p ON s.id_socio = p.id_socio</code> per mantenere anche i soci senza prestiti.","Isola chi non ha corrispondenze con <code>WHERE p.id_prestito IS NULL</code>."]},
+  {n:18,part:"Parte 2 · Struttura e Modifica (DDL/DML)",title:"Creare la tabella eventi",
+   text:"Scrivi l'istruzione DDL per creare la tabella <code>eventi</code> con: <code>id_evento</code> (intero, chiave primaria auto-incrementante), <code>titolo</code> (testo max 100 caratteri, obbligatorio), <code>data_evento</code> (data, obbligatoria), <code>posti_max</code> (intero, predefinito 30, maggiore di 0) e <code>id_libro</code> (intero, chiave esterna verso <code>libri(id_libro)</code>).",
+   mode:"stmt",
+   sol:`CREATE TABLE eventi (
+  id_evento INT PRIMARY KEY AUTO_INCREMENT,
+  titolo VARCHAR(100) NOT NULL,
+  data_evento DATE NOT NULL,
+  posti_max INT DEFAULT 30 CHECK (posti_max > 0),
+  id_libro INT,
+  FOREIGN KEY (id_libro) REFERENCES libri(id_libro)
+);`,
+   hints:["Usa <code>INT PRIMARY KEY AUTO_INCREMENT</code> per <code>id_evento</code> e <code>VARCHAR(100) NOT NULL</code> per <code>titolo</code>.","Per <code>posti_max</code> combina <code>DEFAULT 30</code> e <code>CHECK (posti_max &gt; 0)</code>.","Alla fine aggiungi <code>FOREIGN KEY (id_libro) REFERENCES libri(id_libro)</code> senza virgola dopo."]},
+  {n:19,part:"Parte 2 · Struttura e Modifica (DDL/DML)",title:"Inserire due eventi",
+   text:"Inserisci nella tabella <code>eventi</code> (o in <code>libri</code> se non l'hai ancora creata) due nuovi record con un'unica istruzione <code>INSERT INTO</code>.",
+   mode:"stmt",
+   sol:`INSERT INTO eventi (titolo, data_evento, posti_max, id_libro)
+VALUES
+  ('Incontro con Calvino', '2026-12-20', 25, 1),
+  ('Serata Fantascienza', '2026-12-22', 40, 4);`,
+   hints:["Se non hai ancora creato <code>eventi</code> nell'esercizio 18, esegui prima la soluzione dell'esercizio 18 nel Playground!","Con un solo <code>INSERT INTO tabella (colonne) VALUES (...), (...);</code> puoi inserire più righe separate da virgola."]},
+  {n:20,part:"Parte 2 · Struttura e Modifica (DDL/DML)",title:"Aggiornare le copie di un libro",
+   text:"Aumenta di 2 unità il numero di copie del libro con <code>id_libro = 5</code>.",
+   mode:"stmt",
+   sol:"UPDATE libri SET copie = copie + 2 WHERE id_libro = 5;",
+   hints:["Usa <code>UPDATE libri SET copie = copie + 2 ...</code>.","Non dimenticare <code>WHERE id_libro = 5;</code> per non modificare tutti i libri!"]},
+  {n:21,part:"Parte 2 · Struttura e Modifica (DDL/DML)",title:"Eliminare un record e verificare il conteggio",
+   text:"Elimina dalla tabella <code>prestiti</code> il prestito con <code>id_prestito = 13</code> e poi verifica quanti prestiti restano nella tabella.",
+   mode:"stmt",
+   sol:"DELETE FROM prestiti WHERE id_prestito = 13;",
+   hints:["La prima istruzione è <code>DELETE FROM prestiti WHERE id_prestito = 13;</code>.","Per verificare quanti record restano, esegui poi <code>SELECT COUNT(*) AS prestiti_rimasti FROM prestiti;</code>."]}
+];
+
+const CHECKLIST_ITEMS=[
+  "Distinguere tra DQL (SELECT), DML (INSERT, UPDATE, DELETE) e DDL (CREATE TABLE)",
+  "Scrivere query SELECT rispettando l'ordine esatto delle colonne e gli alias (AS)",
+  "Filtrare con WHERE usando =, <, >, <=, >=, !=, AND, OR, NOT e parentesi",
+  "Usare IN, NOT IN, BETWEEN (estremi inclusi), LIKE (% e _) e IS NULL",
+  "Ordinare con ORDER BY (ASC/DESC), eliminare duplicati con DISTINCT e usare LIMIT",
+  "Eseguire calcoli aritmetici, arrotondare con ROUND/CEIL/FLOOR e aggregare con COUNT/AVG",
+  "Collegare 2 o 3 tabelle con INNER JOIN e trovare chi non ha corrispondenze con LEFT JOIN + IS NULL",
+  "Definire tabelle con PRIMARY KEY, AUTO_INCREMENT, NOT NULL, DEFAULT, CHECK e FOREIGN KEY",
+  "Usare sempre WHERE in UPDATE e DELETE (e conoscere SET SQL_SAFE_UPDATES = 0)"
+];
+
+/* ============================================================================
+   4. INTERFACCIA, VISUALIZZAZIONI INTERATTIVE E NAVIGAZIONE
+============================================================================ */
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const KW=new Set("SELECT FROM WHERE AND OR NOT IN BETWEEN LIKE IS NULL AS ORDER BY GROUP HAVING LIMIT OFFSET DISTINCT ASC DESC JOIN INNER LEFT RIGHT OUTER ON INSERT INTO VALUES UPDATE SET DELETE CREATE DATABASE TABLE DROP ALTER ADD PRIMARY KEY FOREIGN REFERENCES AUTO_INCREMENT UNIQUE DEFAULT CHECK USE SHOW TABLES DESCRIBE INT VARCHAR DATE DECIMAL TRUE FALSE".split(" "));
+const FN=new Set("COUNT SUM AVG MIN MAX ROUND CEIL CEILING FLOOR UPPER LOWER LENGTH YEAR MONTH ABS CONCAT IFNULL COALESCE".split(" "));
+function hl(sql){
+  return sql.replace(/(--[^\n]*)|('(?:[^']|'')*')|(\b\d+(?:\.\d+)?\b)|([A-Za-z_][A-Za-z_0-9]*)|([\s\S])/g,(m,c,s,n,w)=>{
+    if(c)return `<span class="cm">${esc(c)}</span>`;
+    if(s)return `<span class="str">${esc(s)}</span>`;
+    if(n)return `<span class="num">${n}</span>`;
+    if(w){const u=w.toUpperCase();return KW.has(u)?`<span class="kw">${w}</span>`:FN.has(u)?`<span class="fn">${w}</span>`:w}
+    return esc(m);
+  });
+}
+const norm=s=>s.trim().toLowerCase().replace(/\s+/g," ").replace(/\s*;$/,"");
+
+function tableHTML(res,max=100){
+  if(res.kind==="msg")return `<div class="msg ok">${esc(res.msg)}</div>`;
+  const h=res.cols.map(c=>`<th>${esc(c)}</th>`).join("");
+  const b=res.rows.slice(0,max).map(r=>`<tr>${r.map(v=>v==null?'<td class="null">NULL</td>':`<td>${esc(typeof v==="number"&&!Number.isInteger(v)?+v.toFixed(4):v)}</td>`).join("")}</tr>`).join("");
+  const n=res.rows.length;
+  return `<div class="tbl-wrap"><table class="result"><thead><tr>${h}</tr></thead><tbody>${b}</tbody></table></div><div class="meta">${n} ${n===1?"riga":"righe"}${n>max?` (mostro le prime ${max})`:""}</div>`;
+}
+const errHTML=e=>`<div class="msg err">${esc(e.sql?e.message:"Errore: "+e.message)}</div>`;
+function runInto(sql,el,mode="select"){
+  try{
+    el.innerHTML=tableHTML(execSQL(sql,mode));
+    if(mode==="all")refreshTableChips();
+  }catch(e){el.innerHTML=errHTML(e)}
+}
+
+/* Progressi nel browser */
+const KEY="sql-biblioteca-v2";
+let S={done:{},quiz:{},ex:{},chk:{}};
+try{S={...S,...JSON.parse(localStorage.getItem(KEY)||"{}")}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+
+let LESSONS=[],view="lesson",idx=0,finalIdx=0,pgDraft=null;
+const openMods=new Set([0]);
+const VIZ={};
+const buildIndex=()=>{LESSONS=MODULES.flatMap((m,mi)=>m.lessons.map(l=>({...l,mi,mod:m})))};
+
+const explainHTML=e=>e?`<ul class="keyword-list">${e.split(";").map(p=>{const[a,b]=p.split("::");return `<li><span>${esc(a.trim())}</span><span>${esc((b||"").trim())}</span></li>`}).join("")}</ul>`:"";
+
+function buildTry(sql,e,mode="select"){
+  const d=document.createElement("div");d.className="try";
+  d.innerHTML=`<div class="try-label">Prova tu: modifica l'istruzione e premi Esegui (Ctrl+Invio).</div>
+    <textarea class="sql-input" rows="${Math.max(2,sql.split("\n").length)}" spellcheck="false" aria-label="Query SQL"></textarea>
+    <div class="try-actions"><button class="btn btn-sm run">Esegui</button><button class="btn btn-ghost btn-sm" data-a="reset">Ripristina</button></div>
+    <div class="try-out" aria-live="polite"></div>${explainHTML(e)}`;
+  const ta=$("textarea",d),out=$(".try-out",d);ta.value=sql;
+  $(".run",d).onclick=()=>runInto(ta.value,out,mode);
+  $('[data-a="reset"]',d).onclick=()=>{ta.value=sql;runInto(sql,out,mode)};
+  runInto(sql,out,mode);return d;
+}
+
+VIZ.where=d=>{
+  const el=document.createElement("div");el.className="try";
+  const cols=d.cols.split(",");
+  el.innerHTML=`<div class="try-label">Tabella <code>${esc(d.t)}</code>: le righe evidenziate passano la condizione, le altre vengono scartate. Modifica il filtro e premi Applica.</div>
+    <input class="sql-input" style="min-height:0" value="${esc(d.c)}" spellcheck="false" aria-label="Condizione WHERE">
+    <div class="try-actions"><button class="btn btn-sm run">Applica filtro</button></div><div class="try-out"></div>`;
+  const inp=$("input",el),out=$(".try-out",el);
+  const draw=()=>{
+    try{
+      const m=maskWhere(d.t,inp.value),rows=TBL[d.t];
+      out.innerHTML=`<div class="tbl-wrap"><table class="result"><thead><tr>${cols.map(c=>`<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${rows.map((r,i)=>`<tr class="${m[i]?"in":"out"}">${cols.map(c=>`<td>${esc(r[c]??"NULL")}</td>`).join("")}</tr>`).join("")}</tbody></table></div><div class="meta">${m.filter(Boolean).length} righe su ${rows.length} passano il filtro</div>`;
+    }catch(e){out.innerHTML=errHTML(e)}
+  };
+  $(".run",el).onclick=draw;
+  inp.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();draw()}});
+  draw();return el;
+};
+
+VIZ.order=d=>{
+  const el=document.createElement("div");el.className="try";
+  el.innerHTML=`<div class="try-label">A sinistra i dati originali, a destra dopo <code>ORDER BY</code>. Cambia il criterio e premi Applica.</div>
+    <input class="sql-input" style="min-height:0" value="${esc(d.o)}" spellcheck="false" aria-label="Criterio ORDER BY">
+    <div class="try-actions"><button class="btn btn-sm run">Applica ordinamento</button></div>
+    <div class="viz-row" style="margin-top:12px"><div><div class="viz-cap">Prima</div><div class="vl"></div></div><div class="viz-arrow" aria-hidden="true">&rarr;</div><div><div class="viz-cap">Dopo ORDER BY</div><div class="vr"></div></div></div>`;
+  const inp=$("input",el),base=`SELECT ${d.cols} FROM ${d.t}${d.w?" WHERE "+d.w:""}`;
+  const draw=()=>{
+    runInto(base,$(".vl",el));
+    runInto(`${base} ORDER BY ${inp.value}`,$(".vr",el));
+  };
+  $(".run",el).onclick=draw;
+  inp.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();draw()}});
+  draw();return el;
+};
+
+VIZ.distinct=d=>{
+  const el=document.createElement("div");el.className="try";
+  el.innerHTML=`<div class="try-label">Le righe barrate sono duplicati già comparsi sopra: <code>DISTINCT</code> li elimina. Prova anche con <code>genere, autore</code>.</div>
+    <input class="sql-input" style="min-height:0" value="${esc(d.c)}" spellcheck="false" aria-label="Colonne">
+    <div class="try-actions"><button class="btn btn-sm run">Applica</button></div><div class="try-out"></div>`;
+  const inp=$("input",el),out=$(".try-out",el);
+  const draw=()=>{
+    try{
+      const r=runSQL(`SELECT ${inp.value} FROM ${d.t}`),seen=new Set();
+      const rows=r.rows.map(x=>{const k=JSON.stringify(x),dup=seen.has(k);seen.add(k);return `<tr class="${dup?"out":"in"}">${x.map(v=>`<td>${esc(v??"NULL")}</td>`).join("")}</tr>`}).join("");
+      out.innerHTML=`<div class="tbl-wrap"><table class="result"><thead><tr>${r.cols.map(c=>`<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div><div class="meta">${r.rows.length} righe, ${seen.size} dopo DISTINCT</div>`;
+    }catch(e){out.innerHTML=errHTML(e)}
+  };
+  $(".run",el).onclick=draw;
+  inp.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();draw()}});
+  draw();return el;
+};
+
+VIZ.join=()=>{
+  const el=document.createElement("div");el.className="try";
+  el.innerHTML=`<div class="try-label">Visualizzazione di <code>JOIN</code>: osserva come la chiave esterna <code>prestiti.id_socio</code> si aggancia alla chiave primaria <code>soci.id_socio</code>.</div>
+    <div class="try-actions">
+      <button class="btn btn-sm" data-j="inner">INNER JOIN (solo chi ha prestiti)</button>
+      <button class="btn btn-ghost btn-sm" data-j="left">LEFT JOIN (tutti i soci, anche con NULL)</button>
+    </div>
+    <div class="try-out" style="margin-top:12px"></div>`;
+  const out=$(".try-out",el);
+  const draw=type=>{
+    $$("button",el).forEach(b=>{b.classList.toggle("btn-ghost",b.dataset.j!==type)});
+    const sql=type==="inner"
+      ?"SELECT s.id_socio, s.nome, s.cognome, p.id_prestito, p.data_prestito FROM soci s INNER JOIN prestiti p ON s.id_socio = p.id_socio ORDER BY s.id_socio LIMIT 8;"
+      :"SELECT s.id_socio, s.nome, s.cognome, p.id_prestito, p.data_prestito FROM soci s LEFT JOIN prestiti p ON s.id_socio = p.id_socio ORDER BY s.id_socio LIMIT 10;";
+    const r=runSQL(sql);
+    const rows=r.rows.map(row=>`<tr class="${row[3]==null?"changed":"in"}">${row.map((v,i)=>v==null?'<td class="null chg">NULL</td>':`<td class="${i===0?"chg":""}">${esc(v)}</td>`).join("")}</tr>`).join("");
+    out.innerHTML=`<div class="tbl-wrap"><table class="result"><thead><tr>${r.cols.map(c=>`<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div><div class="meta">${type==="inner"?"I soci senza prestiti (es. id_socio = 4) vengono esclusi.":"I soci senza prestiti restano nel risultato con NULL a destra."}</div>`;
+  };
+  $$("button",el).forEach(b=>b.onclick=()=>draw(b.dataset.j));
+  draw("inner");return el;
+};
+
+VIZ.dml=d=>{
+  const el=document.createElement("div");el.className="try";
+  const cfg={
+    insert:{label:"Come <code>INSERT INTO</code> aggiunge una nuova riga in fondo alla tabella:",
+      sql:"INSERT INTO soci (id_socio, nome, cognome, citta) VALUES (11, 'Anna', 'Galli', 'Scandiano');",
+      before:[[9,"Chiara","Moretti","Reggio Emilia"],[10,"Davide","Costa","Scandiano"]],
+      after:[[9,"Chiara","Moretti","Reggio Emilia"],[10,"Davide","Costa","Scandiano"],[11,"Anna","Galli","Scandiano"]],
+      cls:["","","added"]},
+    update:{label:"Come <code>UPDATE ... SET ... WHERE</code> modifica solo le righe che soddisfano la condizione:",
+      sql:"UPDATE libri SET copie = 5 WHERE id_libro = 2;",
+      before:[[1,"Il barone rampante",3],[2,"Il cavaliere inesistente",2],[3,"Le città invisibili",2]],
+      after:[[1,"Il barone rampante",3],[2,"Il cavaliere inesistente",5],[3,"Le città invisibili",2]],
+      cls:["","changed",""]},
+    delete:{label:"Come <code>DELETE FROM ... WHERE</code> rimuove solo le righe filtrate:",
+      sql:"DELETE FROM libri WHERE id_libro = 2;",
+      before:[[1,"Il barone rampante",3],[2,"Il cavaliere inesistente",2],[3,"Le città invisibili",2]],
+      after:[[1,"Il barone rampante",3],[3,"Le città invisibili",2]],
+      cls:["","",""]}
+  }[d.op];
+  const cols=d.op==="insert"?["id_socio","nome","cognome","citta"]:["id_libro","titolo","copie"];
+  const mkTbl=(rows,cls=[])=>`<div class="tbl-wrap"><table class="result"><thead><tr>${cols.map(c=>`<th>${c}</th>`).join("")}</tr></thead><tbody>${rows.map((r,i)=>`<tr class="${cls[i]||""}">${r.map((v,ci)=>`<td class="${cls[i]==="changed"&&ci===2?"chg":""}">${v}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+  el.innerHTML=`<div class="try-label">${cfg.label}</div><pre class="code">${hl(cfg.sql)}</pre>
+    <div class="viz-row"><div><div class="viz-cap">Prima</div>${mkTbl(cfg.before,d.op==="delete"?["","removed",""]:[])}</div><div class="viz-arrow">&rarr;</div><div><div class="viz-cap">Dopo</div>${mkTbl(cfg.after,cfg.cls)}</div></div>`;
+  return el;
+};
+
+function hydrate(root){
+  $$("sql",root).forEach(n=>{
+    const w=document.createElement("div");
+    w.innerHTML=`<pre class="code">${hl(n.textContent.trim())}</pre>${explainHTML(n.dataset.e)}`;
+    n.replaceWith(...w.childNodes);
+  });
+  $$("try",root).forEach(n=>n.replaceWith(buildTry(n.textContent.trim(),n.dataset.e,n.dataset.mode||"select")));
+  $$("viz",root).forEach(n=>n.replaceWith(VIZ[n.dataset.k||"where"](n.dataset)));
+}
+
+/* ===== Quiz ===== */
+function buildQuiz(x,onSolve){
+  const d=document.createElement("div");d.className="quiz qx";
+  const lv=["base","medio","avanzato"][(x.lv||1)-1];
+  const head=`<div class="quiz-level">Livello ${lv}</div><p class="quiz-q">${x.q}</p>`;
+  const mark=ok=>{
+    if(ok){S.quiz[x.id]=true;if(onSolve)onSolve()}else if(S.quiz[x.id]===undefined)S.quiz[x.id]=false;
+    save();renderProgress();
+  };
+  const fb=()=>$(".feedback",d);
+
+  if(x.type==="mc"){
+    d.innerHTML=head+`<div class="opts">${x.opts.map((o,i)=>`<button class="opt" data-i="${i}">${o}</button>`).join("")}</div><div class="feedback" aria-live="polite"></div>`;
+    $$(".opt",d).forEach(b=>b.onclick=()=>{
+      const ok=+b.dataset.i===x.a;
+      $$(".opt",d).forEach(o=>o.disabled=true);
+      b.classList.add(ok?"right":"wrong");$$(".opt",d)[x.a].classList.add("right");
+      fb().innerHTML=`<div class="msg ${ok?"ok":"err"}"><strong>${ok?"Esatto.":"Non è questa."}</strong> ${x.why}</div>`;
+      mark(ok);
+    });
+  }else if(x.type==="fill"){
+    const parts=x.sql.split("___");
+    d.innerHTML=head+`<pre class="code">${parts.map((p,i)=>hl(p)+(i<parts.length-1?`<input class="blank" data-i="${i}" size="11" autocomplete="off" spellcheck="false" aria-label="spazio ${i+1}">`:"")).join("")}</pre>
+      <div class="try-actions"><button class="btn btn-sm run">Controlla</button>${x.hint?'<button class="btn btn-ghost btn-sm" data-a="hint">Suggerimento</button>':""}</div><div class="feedback" aria-live="polite"></div>`;
+    $(".run",d).onclick=()=>{
+      const bl=$$(".blank",d),bad=[];
+      bl.forEach((b,i)=>{const ok=x.a[i].includes(norm(b.value));b.style.borderBottomColor=ok?"var(--ok)":"var(--err)";if(!ok)bad.push(i+1)});
+      fb().innerHTML=bad.length?`<div class="msg err">Non ancora: controlla ${bad.length===1?"lo spazio":"gli spazi"} ${bad.join(", ")}.</div>`:`<div class="msg ok"><strong>Esatto.</strong> ${x.why}</div>`;
+      mark(!bad.length);
+    };
+    const hb=$('[data-a="hint"]',d);if(hb)hb.onclick=()=>{fb().innerHTML=`<div class="hint">${x.hint}</div>`};
+  }else{
+    d.innerHTML=head+`<textarea class="sql-input" rows="3" spellcheck="false" aria-label="La tua query"></textarea>
+      <div class="try-actions"><button class="btn btn-sm run">Controlla</button><button class="btn btn-ghost btn-sm" data-a="hint">Suggerimento</button><button class="btn btn-ghost btn-sm" data-a="sol">Mostra soluzione</button></div>
+      <div class="hints"></div><div class="feedback" aria-live="polite"></div>`;
+    const ta=$("textarea",d);let h=0;
+    $(".run",d).onclick=()=>{
+      try{
+        const r=runSQL(ta.value),msg=cmpRes(r,runSQL(x.sol),x.ord);
+        fb().innerHTML=msg?`<div class="msg err">${esc(msg)}</div>`:`<div class="msg ok"><strong>Esatto.</strong> ${x.why||"Il risultato coincide con quello atteso."}</div>${tableHTML(r,10)}`;
+        mark(!msg);
+      }catch(e){fb().innerHTML=errHTML(e);mark(false)}
+    };
+    $('[data-a="hint"]',d).onclick=e=>{
+      if(h<x.hints.length){$(".hints",d).insertAdjacentHTML("beforeend",`<div class="hint">${x.hints[h++]}</div>`)}
+      if(h>=x.hints.length)e.target.disabled=true;
+    };
+    $('[data-a="sol"]',d).onclick=e=>{
+      $(".hints",d).insertAdjacentHTML("beforeend",`<pre class="code">${hl(x.sol)}</pre>`);e.target.disabled=true;
+    };
+  }
+  return d;
+}
+
+/* ===== Viste ===== */
+function renderLesson(L,l){
+  const ex=l.ex?`<p class="meta">Ti servirà negli esercizi ${l.ex.join(", ")} della prova finale.</p>`:"";
+  L.innerHTML=`<div class="crumb">Modulo ${l.mi+1}: ${esc(l.mod.title)}</div><h1>${esc(l.title)}</h1>
+    <div>${(l.tags||[]).map(t=>`<span class="tag">${t}</span>`).join("")}</div>${ex}${l.html}
+    ${l.quiz?'<h2>Metti alla prova</h2><div id="quizzes"></div>':""}`;
+  hydrate(L);
+  if(l.quiz){const q=$("#quizzes");l.quiz.forEach(x=>q.append(buildQuiz(x)))}
+}
+
+function renderPlayground(L){
+  const info=Object.entries(DB).map(([n,t])=>`<li><span>${n}</span><span>${t.cols.join(", ")}</span></li>`).join("");
+  const ex=[
+    "SELECT * FROM libri LIMIT 5;",
+    "SELECT titolo, pagine FROM libri WHERE pagine > 500 ORDER BY pagine DESC;",
+    "SELECT genere, COUNT(*) AS totale FROM libri GROUP BY genere;",
+    "SELECT s.cognome, l.titolo FROM prestiti p INNER JOIN soci s ON p.id_socio = s.id_socio INNER JOIN libri l ON p.id_libro = l.id_libro;",
+    "DESCRIBE prestiti;"
+  ];
+  L.innerHTML=`<div class="crumb">Esercitazione libera</div><h1>Playground SQL</h1>
+    <p class="lead">Esegui qualsiasi istruzione SQL (<code>SELECT</code>, <code>INSERT</code>, <code>UPDATE</code>, <code>DELETE</code>, <code>CREATE TABLE</code>, <code>DESCRIBE</code>) sul database della biblioteca.</p>
+    <ul class="keyword-list">${info}</ul>
+    <div class="try pg"><textarea class="sql-input" rows="5" spellcheck="false" aria-label="Query SQL"></textarea>
+      <div class="try-actions">
+        <button class="btn run">Esegui</button>
+        <button class="btn btn-ghost" data-a="clear">Svuota</button>
+        <button class="btn btn-ghost btn-sm" data-a="resetdb">Ripristina database</button>
+      </div>
+      <div class="try-out" aria-live="polite"></div></div>
+    <h3>Esempi pronti</h3><div class="chips">${ex.map((s,i)=>`<button class="chip" data-ex="${i}">${esc(s.slice(0,52))}${s.length>52?"…":""}</button>`).join("")}</div>`;
+  const ta=$("textarea",L),out=$(".try-out",L);
+  ta.value=pgDraft||ex[0];pgDraft=null;
+  $(".run",L).onclick=()=>runInto(ta.value,out,"all");
+  $('[data-a="clear"]',L).onclick=()=>{ta.value="";out.innerHTML="";ta.focus()};
+  $('[data-a="resetdb"]',L).onclick=()=>{resetDB();refreshTableChips();out.innerHTML='<div class="msg info">Database riportato allo stato iniziale.</div>'};
+  $$("[data-ex]",L).forEach(b=>b.onclick=()=>{ta.value=ex[+b.dataset.ex];runInto(ta.value,out,"all")});
+  runInto(ta.value,out,"all");
+}
+
+function renderFinal(L){
+  const ex=FINAL_EX[finalIdx];
+  const solvedCount=Object.values(S.ex).filter(v=>v==="solved").length;
+  const dots=FINAL_EX.map((item,i)=>`<button class="ex-dot${S.ex[item.n]==="solved"?" solved":""}${i===finalIdx?" current":""}" data-i="${i}" aria-label="Esercizio ${item.n}">${item.n}</button>`).join("");
+  const chkHTML=CHECKLIST_ITEMS.map((t,i)=>`<li><input type="checkbox" id="chk_${i}" ${S.chk[i]?"checked":""}><label for="chk_${i}">${esc(t)}</label></li>`).join("");
+
+  L.innerHTML=`<div class="crumb">Preparazione alla verifica · ${solvedCount} su 21 risolti</div>
+    <h1>Esercitazione finale (21 esercizi)</h1>
+    <p class="lead">Risolvi ogni esercizio senza guardare subito la soluzione. Usa i suggerimenti progressivi se ti blocchi.</p>
+    <div class="ex-grid">${dots}</div>
+
+    <div class="card qx">
+      <div class="quiz-level">${esc(ex.part)} · Esercizio ${ex.n} di 21</div>
+      <h2 style="margin:4px 0 10px">${ex.n}. ${esc(ex.title)}</h2>
+      <p>${ex.text}</p>
+      <textarea class="sql-input" rows="4" spellcheck="false" placeholder="Scrivi qui la tua istruzione SQL..." aria-label="Soluzione esercizio ${ex.n}">${esc(S["draft_"+ex.n]||"")}</textarea>
+      <div class="try-actions">
+        <button class="btn run">${ex.mode==="stmt"?"Esegui istruzione":"Verifica query"}</button>
+        <button class="btn btn-ghost btn-sm" data-a="hint">Suggerimento</button>
+        <button class="btn btn-ghost btn-sm" data-a="sol">Mostra soluzione</button>
+        <button class="btn btn-soft btn-sm${S.ex[ex.n]==="solved"?" is-done":""}" data-a="mark">${S.ex[ex.n]==="solved"?"Risolto ✓":"Segna come risolto"}</button>
+      </div>
+      <div class="hints"></div>
+      <div class="feedback" aria-live="polite"></div>
+      <div class="try-actions" style="margin-top:18px;padding-top:14px;border-top:1px solid var(--line);justify-content:space-between">
+        <button class="btn btn-ghost btn-sm" data-nav="-1" ${finalIdx===0?"disabled":""}>&larr; Precedente</button>
+        <button class="btn btn-ghost btn-sm" data-nav="1" ${finalIdx===20?"disabled":""}>Successivo &rarr;</button>
+      </div>
+    </div>
+
+    <h2>Checklist finale delle competenze</h2>
+    <p>Spunta gli argomenti man mano che ti senti sicuro di saperli applicare senza aiuti:</p>
+    <ul class="checklist">${chkHTML}</ul>`;
+
+  const ta=$("textarea",L),fb=$(".feedback",L);let h=0;
+  ta.addEventListener("input",()=>{S["draft_"+ex.n]=ta.value;save()});
+
+  $(".run",L).onclick=()=>{
+    try{
+      if(ex.mode==="stmt"){
+        const res=execSQL(ta.value,"all");
+        refreshTableChips();
+        fb.innerHTML=`${tableHTML(res)}<div class="msg info" style="margin-top:8px">Istruzione eseguita correttamente! Confronta la tua sintassi con la soluzione o segna l'esercizio come risolto.</div>`;
+      }else{
+        const r=runSQL(ta.value),msg=cmpRes(r,runSQL(ex.sol),ex.ord);
+        if(!msg){
+          S.ex[ex.n]="solved";save();renderProgress();
+          fb.innerHTML=`<div class="msg ok"><strong>Perfetto!</strong> Hai risolto l'esercizio ${ex.n} correttamente.</div>${tableHTML(r,10)}`;
+          $(`.ex-dot[data-i="${finalIdx}"]`,L).classList.add("solved");
+          $('[data-a="mark"]',L).textContent="Risolto ✓";
+          $('[data-a="mark"]',L).classList.add("is-done");
+        }else{
+          fb.innerHTML=`<div class="msg err">${esc(msg)}</div>`;
+        }
+      }
+    }catch(e){fb.innerHTML=errHTML(e)}
+  };
+
+  $('[data-a="hint"]',L).onclick=e=>{
+    if(h<ex.hints.length)$(".hints",L).insertAdjacentHTML("beforeend",`<div class="hint"><strong>Suggerimento ${h+1}:</strong> ${ex.hints[h++]}</div>`);
+    if(h>=ex.hints.length)e.target.disabled=true;
+  };
+  $('[data-a="sol"]',L).onclick=e=>{
+    $(".hints",L).insertAdjacentHTML("beforeend",`<pre class="code">${hl("-- Esercizio "+ex.n+"\n"+ex.sol)}</pre>`);
+    e.target.disabled=true;
+  };
+  $('[data-a="mark"]',L).onclick=()=>{
+    S.ex[ex.n]=S.ex[ex.n]==="solved"?null:"solved";save();renderFinal(L);renderProgress();
+  };
+  $$(".ex-dot",L).forEach(b=>b.onclick=()=>{finalIdx=+b.dataset.i;renderFinal(L)});
+  $$("[data-nav]",L).forEach(b=>b.onclick=()=>{finalIdx+=+b.dataset.nav;renderFinal(L)});
+  $$(".checklist input",L).forEach((cb,i)=>cb.onchange=()=>{S.chk[i]=cb.checked;save()});
+}
+
+/* ===== Barra laterale e progressi ===== */
+function renderSide(){
+  const cur=LESSONS[idx];
+  $("#modules").innerHTML=MODULES.map((m,mi)=>{
+    const all=m.lessons.every(l=>S.done[l.id]),open=openMods.has(mi);
+    return `<div class="mod${open?" open":""}${all?" done":""}"><button class="mod-head" data-mod="${mi}" aria-expanded="${open}"><span class="mod-ring">${all?"✓":mi+1}</span><span class="mod-title">${esc(m.title)}</span><svg class="chev" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 6l4 4 4-4"/></svg></button>
+      <div class="lessons">${m.lessons.map(l=>`<button class="lesson-link${S.done[l.id]?" done":""}${view==="lesson"&&cur.id===l.id?" active":""}" data-l="${l.id}"><span class="tick"></span>${esc(l.title)}</button>`).join("")}</div></div>`;
+  }).join("");
+  $$(".side-link[data-view]").forEach(b=>b.classList.toggle("active",b.dataset.view===view));
+}
+function renderProgress(){
+  const n=LESSONS.length,d=LESSONS.filter(l=>S.done[l.id]).length,p=n?Math.round(d/n*100):0;
+  $("#progressText").textContent=`${d} / ${n} lezioni`;
+  $("#progressFill").style.width=p+"%";$("#progressBar").setAttribute("aria-valuenow",p);
+  $("#topPercent").textContent=p+"%";
+  const qs=LESSONS.flatMap(l=>l.quiz||[]).map(q=>q.id);
+  $("#quizScore").textContent=`Quiz risolti: ${qs.filter(i=>S.quiz[i]).length} / ${qs.length}`;
+  $("#finalCount").textContent=`${Object.values(S.ex).filter(v=>v==="solved").length}/21`;
+}
+function updPager(){
+  const l=LESSONS[idx],last=idx===LESSONS.length-1;
+  $("#prevBtn").disabled=idx===0;
+  $("#nextBtn").textContent=last?"Vai alla prova finale":"Lezione successiva";
+  const d=$("#doneBtn"),done=!!S.done[l.id];
+  d.textContent=done?"Completata ✓":"Segna come completata";d.classList.toggle("is-done",done);
+}
+
+/* ===== Navigazione ===== */
+const go=id=>{location.hash="#"+id};
+function closeMenu(){$("#sidebar").classList.remove("open");$("#scrim").hidden=true;$("#menuBtn").setAttribute("aria-expanded","false")}
+function render(){
+  const L=$("#lesson");
+  $(".pager").hidden=view!=="lesson";
+  if(view==="lesson"){renderLesson(L,LESSONS[idx]);S.last=LESSONS[idx].id;openMods.add(LESSONS[idx].mi);save();updPager()}
+  else if(view==="playground")renderPlayground(L);
+  else renderFinal(L);
+  renderSide();renderProgress();closeMenu();
+  window.scrollTo(0,0);$("#main").focus({preventScroll:true});
+}
+function route(){
+  const h=decodeURIComponent(location.hash.slice(1));
+  if(h==="playground"||h==="final")view=h;
+  else{view="lesson";const i=LESSONS.findIndex(l=>l.id===h);if(i>=0)idx=i;else idx=Math.max(0,LESSONS.findIndex(l=>l.id===S.last))}
+  render();
+}
+
+/* ===== Eventi ===== */
+$("#modules").addEventListener("click",e=>{
+  const m=e.target.closest("[data-mod]"),l=e.target.closest("[data-l]");
+  if(m){const i=+m.dataset.mod;openMods.has(i)?openMods.delete(i):openMods.add(i);renderSide()}
+  else if(l)go(l.dataset.l);
+});
+$$(".side-link[data-view]").forEach(b=>b.onclick=()=>go(b.dataset.view));
+$("#prevBtn").onclick=()=>go(LESSONS[idx-1].id);
+$("#nextBtn").onclick=()=>go(idx===LESSONS.length-1?"final":LESSONS[idx+1].id);
+$("#doneBtn").onclick=()=>{const id=LESSONS[idx].id;S.done[id]=!S.done[id];save();updPager();renderSide();renderProgress()};
+$("#resetBtn").onclick=()=>{if(confirm("Vuoi azzerare lezioni completate, quiz ed esercizi?")){S={done:{},quiz:{},ex:{},chk:{}};resetDB();refreshTableChips();save();render()}};
+$("#menuBtn").onclick=()=>{const o=$("#sidebar").classList.toggle("open");$("#scrim").hidden=!o;$("#menuBtn").setAttribute("aria-expanded",o)};
+$("#scrim").onclick=closeMenu;
+window.addEventListener("hashchange",route);
+document.addEventListener("keydown",e=>{
+  if(e.key==="Escape")closeMenu();
+  if((e.ctrlKey||e.metaKey)&&e.key==="Enter"&&e.target.matches("textarea,input")){
+    const b=e.target.closest(".try,.panel-body,.qx")?.querySelector(".run");if(b){e.preventDefault();b.click()}
+  }
+});
+
+/* ===== Pannello di pratica rapida ===== */
+function refreshTableChips(){
+  $("#panelTables").innerHTML=Object.keys(DB).map(t=>`<button class="chip" data-t="${t}">${t}</button>`).join("");
+}
+refreshTableChips();
+$("#panelTables").addEventListener("click",e=>{
+  const t=e.target.dataset.t;if(!t)return;
+  $("#panelSql").value=`SELECT * FROM ${t} LIMIT 5;`;runInto($("#panelSql").value,$("#panelOut"),"all");
+});
+$("#panelRun").onclick=()=>runInto($("#panelSql").value,$("#panelOut"),"all");
+$("#panelOpen").onclick=()=>{pgDraft=$("#panelSql").value;if(location.hash==="#playground")route();else go("playground")};
+$("#panelToggle").onclick=e=>{const b=e.currentTarget;b.setAttribute("aria-expanded",b.getAttribute("aria-expanded")!=="true")};
+runInto($("#panelSql").value,$("#panelOut"),"all");
+
+/* ===== Avvio ===== */
+buildIndex();route();
+</script>
+</body>
+</html>
